@@ -479,6 +479,11 @@ export default function AppHome() {
             />
           )}
 
+          {/* ── 3b. Category Top Brands (Matching Flutter CategoryDashboardScreen) ── */}
+          {!isAll && activeSubCategory === "All" && (
+            <BrandsSection category={selectedCategory} />
+          )}
+
           {/* ── 4. SECTION 1: RECOMMENDED FOR YOU (Matching App Screenshots 4 & 5) ── */}
           <section id="offers-feed-section" className="space-y-4">
             <div className="flex justify-between items-center border-b border-zinc-200/80 dark:border-zinc-800/80 pb-2.5">

@@ -1762,6 +1762,9 @@ export interface Brand {
   imageUrl: string;
   categoryId?: string;
   businessIds?: string[];
+  discount?: string;
+  sortOrder?: number;
+  isVisible?: boolean;
 }
 
 export const resolveCategoryIcon = (categoryName: string): string | null => {
@@ -2191,24 +2194,47 @@ export const getHotspotsFromFirebase = async (): Promise<Hotspot[]> => {
   return hotspots;
 };
 
+let cachedBrands: Brand[] = [];
+let lastBrandsFetchTimestamp = 0;
+const BRANDS_CACHE_EXPIRY = 60000;
+
 export const getBrandsFromFirebase = async (): Promise<Brand[]> => {
-  let brands: Brand[] = [];
+  const now = Date.now();
+  if (cachedBrands.length > 0 && now - lastBrandsFetchTimestamp < BRANDS_CACHE_EXPIRY) {
+    return cachedBrands;
+  }
+
+  const brands: Brand[] = [];
   try {
-    const querySnapshot = await getDocs(collection(db, "brands"));
-    querySnapshot.forEach((doc: any) => {
-      const data = doc.data();
-      brands.push({
-        id: doc.id,
-        name: data.name || "Brand",
-        imageUrl: data.imageUrl || "",
-        categoryId: data.categoryId,
-        businessIds: Array.isArray(data.businessIds) ? data.businessIds : []
+    const querySnapshot = await withTimeout(getDocs(collection(db, "brands")), 5000, null as any);
+    if (querySnapshot && querySnapshot.forEach) {
+      querySnapshot.forEach((doc: any) => {
+        const data = doc.data();
+        if (data.isVisible === false) return;
+        brands.push({
+          id: doc.id,
+          name: data.name || "Brand",
+          imageUrl: data.imageUrl || data.logoUrl || "",
+          categoryId: data.categoryId || "",
+          businessIds: Array.isArray(data.businessIds) ? data.businessIds : [],
+          discount: data.discount || data.offerText || "",
+          sortOrder: typeof data.sortOrder === "number" ? data.sortOrder : 0,
+          isVisible: data.isVisible ?? true
+        });
       });
-    });
+    }
+
+    brands.sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0) || a.name.localeCompare(b.name));
+
+    if (brands.length > 0) {
+      cachedBrands = brands;
+      lastBrandsFetchTimestamp = now;
+      return brands;
+    }
   } catch {
     // Graceful fallback when offline or unauthenticated
   }
-  return brands;
+  return cachedBrands.length > 0 ? cachedBrands : brands;
 };
 
 export interface ConvenienceFeeConfig {

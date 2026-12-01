@@ -18,6 +18,7 @@ import {
 import CategoryBannerCarousel from "../../components/CategoryBannerCarousel";
 import OfferCard from "../../components/OfferCard";
 import SubCategoryTwoRowGrid from "../../components/SubCategoryTwoRowGrid";
+import BrandsSection from "../../components/BrandsSection";
 import Navbar from "../../components/Navbar";
 import SideDrawer from "../../components/SideDrawer";
 import Footer from "../../components/Footer";
@@ -560,6 +561,9 @@ export default function CategoryBrowseView() {
           activeSubCategory={activeSubCategory}
           onSelectSubCategory={(sub) => setActiveSubCategory(sub)}
         />
+
+        {/* 4b. Top Brands in Category */}
+        <BrandsSection category={selectedCategory} />
 
         {/* 5. Recommended For You Horizontal Section (When browsing general/All) */}
         {recommendedCategoryOffers.length > 0 && activeSubCategory === "All" && (

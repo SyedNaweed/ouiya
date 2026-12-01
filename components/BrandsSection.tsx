@@ -1,190 +1,330 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
-import { ChevronRight, Award, Sparkles } from "lucide-react";
-import { Brand, getBrandsFromFirebase } from "../lib/db";
+import React, { useState, useEffect, useMemo } from "react";
+import { ChevronRight, Award, Store, MapPin, Star, X } from "lucide-react";
+import {
+  Brand,
+  Business,
+  getBrandsFromFirebase,
+  getBusinessesFromFirebase,
+  normalizeCategory,
+} from "../lib/db";
 import { useApp } from "../lib/AppContext";
 
-// Official & Curated Brands matching Flutter Mobile App
-const CURATED_TOP_BRANDS: Array<{
-  id: string;
-  name: string;
-  discount: string;
-  logo: string;
-  category: string;
-  color: string;
-}> = [
-  {
-    id: "kfc",
-    name: "KFC",
-    discount: "Flat 25% OFF",
-    logo: "https://firebasestorage.googleapis.com/v0/b/oandd-116b5.firebasestorage.app/o/brands%2F1789199080574_Beauty%20and%20Salon%20Icon.png?alt=media&token=ad77153e-531a-42a2-b33b-69664bd21cb4",
-    category: "Food",
-    color: "#E4002B",
-  },
-  {
-    id: "dominos",
-    name: "Domino's",
-    discount: "Flat 40% OFF",
-    logo: "https://images.unsplash.com/photo-1513104890138-7c749659a591?w=150&auto=format&fit=crop&q=80",
-    category: "Food",
-    color: "#006491",
-  },
-  {
-    id: "boat",
-    name: "boAt",
-    discount: "Up to 50% OFF",
-    logo: "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=150&auto=format&fit=crop&q=80",
-    category: "Shopping",
-    color: "#000000",
-  },
-  {
-    id: "samsung",
-    name: "SAMSUNG",
-    discount: "Up to 35% OFF",
-    logo: "https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?w=150&auto=format&fit=crop&q=80",
-    category: "Mobile Repair",
-    color: "#034EA2",
-  },
-  {
-    id: "nike",
-    name: "Nike",
-    discount: "Flat 30% OFF",
-    logo: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=150&auto=format&fit=crop&q=80",
-    category: "Entertainment",
-    color: "#111111",
-  },
-  {
-    id: "adidas",
-    name: "Adidas",
-    discount: "Up to 45% OFF",
-    logo: "https://images.unsplash.com/photo-1518002171953-a080ee817e1f?w=150&auto=format&fit=crop&q=80",
-    category: "Entertainment",
-    color: "#000000",
-  },
-  {
-    id: "apple",
-    name: "Apple",
-    discount: "Special Deals",
-    logo: "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=150&auto=format&fit=crop&q=80",
-    category: "Mobile Repair",
-    color: "#555555",
-  },
-  {
-    id: "starbucks",
-    name: "Starbucks",
-    discount: "Flat 20% OFF",
-    logo: "https://images.unsplash.com/photo-1509042239860-f550ce710b93?w=150&auto=format&fit=crop&q=80",
-    category: "Food",
-    color: "#00704A",
-  },
-  {
-    id: "adn",
-    name: "ADN Boating",
-    discount: "Flat 25% OFF",
-    logo: "https://firebasestorage.googleapis.com/v0/b/oandd-116b5.firebasestorage.app/o/brands%2F1786793977673_Untitled%20design%20(4).png?alt=media&token=0e2586d3-2642-4074-9443-d2b8cd2dbd2a",
-    category: "Boating Service",
-    color: "#0284C7",
-  },
-  {
-    id: "karthik",
-    name: "Karthik Tech",
-    discount: "Flat 30% OFF",
-    logo: "https://firebasestorage.googleapis.com/v0/b/oandd-116b5.firebasestorage.app/o/brands%2F1789623558544_Screenshot%202026-07-08%20112437.png?alt=media&token=61dd96a2-edf0-46ba-9819-bbc251d50abf",
-    category: "Mobile Repair",
-    color: "#D97706",
-  },
-];
-
 interface BrandsSectionProps {
-  onSelectBrand?: (brandName: string) => void;
+  category?: string;
+  onSelectBrand?: (brand: Brand) => void;
 }
 
-export default function BrandsSection({ onSelectBrand }: BrandsSectionProps) {
-  const { setSelectedCategory, setSearchQuery, setTab } = useApp();
+const BRAND_COLORS = [
+  "#DC0101",
+  "#034EA2",
+  "#0284C7",
+  "#D97706",
+  "#00704A",
+  "#7C3AED",
+];
+
+function getBrandAccent(name: string): string {
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) {
+    hash = name.charCodeAt(i) + ((hash << 5) - hash);
+  }
+  return BRAND_COLORS[Math.abs(hash) % BRAND_COLORS.length];
+}
+
+export default function BrandsSection({
+  category,
+  onSelectBrand,
+}: BrandsSectionProps) {
+  const { setSelectedCategory, setSearchQuery, setTab, openShopDetails } =
+    useApp();
   const [liveBrands, setLiveBrands] = useState<Brand[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
+
+  // Outlet chooser modal state when a brand has multiple businessIds (matching mobile BrandShopsScreen)
+  const [selectedBrandForShops, setSelectedBrandForShops] =
+    useState<Brand | null>(null);
+  const [brandShops, setBrandShops] = useState<Business[]>([]);
+  const [loadingShops, setLoadingShops] = useState(false);
 
   useEffect(() => {
-    getBrandsFromFirebase().then((data) => {
-      if (data && data.length > 0) {
-        setLiveBrands(data);
-      }
-    });
+    let mounted = true;
+    getBrandsFromFirebase()
+      .then((data) => {
+        if (mounted) {
+          setLiveBrands(data || []);
+          setLoading(false);
+        }
+      })
+      .catch(() => {
+        if (mounted) setLoading(false);
+      });
+    return () => {
+      mounted = false;
+    };
   }, []);
 
-  const handleBrandClick = (brandName: string, categoryName?: string) => {
+  const visibleBrands = useMemo(() => {
+    const activeCat = (category || "").trim();
+    const isAll =
+      !activeCat ||
+      ["all", "all deals", "all categories"].includes(activeCat.toLowerCase());
+
+    if (isAll) return liveBrands;
+
+    const targetNorm = normalizeCategory(activeCat)
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, "");
+    const rawNorm = activeCat.toLowerCase().replace(/[^a-z0-9]/g, "");
+
+    return liveBrands.filter((brand) => {
+      if (!brand.categoryId) return false;
+      const bNorm = normalizeCategory(brand.categoryId)
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, "");
+      const bRawNorm = brand.categoryId.toLowerCase().replace(/[^a-z0-9]/g, "");
+      return (
+        bNorm === targetNorm ||
+        bRawNorm === targetNorm ||
+        bRawNorm === rawNorm ||
+        (targetNorm.length > 0 && bNorm.includes(targetNorm))
+      );
+    });
+  }, [liveBrands, category]);
+
+  const handleBrandClick = async (brand: Brand) => {
     if (onSelectBrand) {
-      onSelectBrand(brandName);
+      onSelectBrand(brand);
       return;
     }
-    if (categoryName) {
-      setSelectedCategory(categoryName);
+
+    const bizIds = Array.isArray(brand.businessIds) ? brand.businessIds : [];
+
+    if (bizIds.length > 0) {
+      setLoadingShops(true);
+      try {
+        const allBusinesses = await getBusinessesFromFirebase();
+        const matched = allBusinesses.filter((b) => bizIds.includes(b.id));
+
+        if (matched.length === 1) {
+          setLoadingShops(false);
+          openShopDetails(matched[0].id);
+          return;
+        }
+
+        if (matched.length > 1) {
+          setBrandShops(matched);
+          setSelectedBrandForShops(brand);
+          setLoadingShops(false);
+          return;
+        }
+      } catch {
+        // Fall through to category + search filter
+      } finally {
+        setLoadingShops(false);
+      }
     }
-    setSearchQuery(brandName);
+
+    if (brand.categoryId) {
+      const normalized = normalizeCategory(brand.categoryId);
+      if (normalized) setSelectedCategory(normalized);
+    }
+    setSearchQuery(brand.name);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  if (loading && liveBrands.length === 0) {
+    return (
+      <section className="space-y-4 pt-2">
+        <div className="flex justify-between items-center border-b border-zinc-200/80 dark:border-zinc-800/80 pb-2.5">
+          <div className="h-6 w-48 bg-zinc-200 dark:bg-zinc-800 rounded-lg animate-pulse" />
+        </div>
+        <div className="flex items-center gap-4 sm:gap-6 overflow-x-auto no-scrollbar py-2 px-1">
+          {[1, 2, 3, 4, 5].map((n) => (
+            <div key={n} className="flex flex-col items-center gap-2 shrink-0">
+              <div className="w-16 h-16 sm:w-18 sm:h-18 rounded-2xl bg-zinc-200 dark:bg-zinc-800 animate-pulse" />
+              <div className="w-14 h-3 bg-zinc-200 dark:bg-zinc-800 rounded animate-pulse" />
+            </div>
+          ))}
+        </div>
+      </section>
+    );
+  }
+
+  if (visibleBrands.length === 0) {
+    return null;
+  }
+
   return (
-    <section className="space-y-4 pt-2">
-      {/* Section Header */}
-      <div className="flex justify-between items-center border-b border-zinc-200/80 dark:border-zinc-800/80 pb-2.5">
-        <div>
-          <h2 className="text-lg sm:text-xl font-black text-zinc-900 dark:text-white flex items-center gap-2 tracking-tight">
-            <Award className="w-5 h-5 text-[#DC0101]" />
-            <span>Top Brands & Outlets</span>
-          </h2>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400 font-medium">
-            Exclusive verified offers from national & local brands in Pondicherry
-          </p>
+    <>
+      <section className="space-y-4 pt-2">
+        {/* Section Header */}
+        <div className="flex justify-between items-center border-b border-zinc-200/80 dark:border-zinc-800/80 pb-2.5">
+          <div>
+            <h2 className="text-lg sm:text-xl font-black text-zinc-900 dark:text-white flex items-center gap-2 tracking-tight">
+              <Award className="w-5 h-5 text-[#DC0101]" />
+              <span>Top Brands & Outlets</span>
+            </h2>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400 font-medium">
+              Exclusive verified offers from national & local brands in Pondicherry
+            </p>
+          </div>
+
+          <button
+            onClick={() => setTab("categories")}
+            className="text-xs font-black text-[#DC0101] hover:underline flex items-center gap-1 cursor-pointer shrink-0"
+          >
+            <span>See All</span>
+            <ChevronRight className="w-4 h-4" />
+          </button>
         </div>
 
-        <button
-          onClick={() => setTab("categories")}
-          className="text-xs font-black text-[#DC0101] hover:underline flex items-center gap-1 cursor-pointer shrink-0"
-        >
-          <span>See All</span>
-          <ChevronRight className="w-4 h-4" />
-        </button>
-      </div>
+        {/* Horizontal Scroll of Live Firestore Brand Logos (Matching App _TopBrandsSection) */}
+        <div className="flex items-center gap-4 sm:gap-6 overflow-x-auto no-scrollbar py-2 px-1">
+          {visibleBrands.map((brand) => {
+            const hasImage = Boolean(brand.imageUrl) && !failedImages[brand.id];
+            const accent = getBrandAccent(brand.name);
+            const categoryLabel = brand.categoryId
+              ? normalizeCategory(brand.categoryId)
+              : "";
+            const outletCount = brand.businessIds?.length || 0;
+            const subLabel =
+              brand.discount ||
+              (outletCount > 1
+                ? `${outletCount} Outlets`
+                : categoryLabel || "Verified Brand");
 
-      {/* Horizontal Scroll of Circular / Rounded Brand Logos (Matching App _TopBrandsSection) */}
-      <div className="flex items-center gap-4 sm:gap-6 overflow-x-auto no-scrollbar py-2 px-1">
-        {CURATED_TOP_BRANDS.map((brand) => (
-          <div
-            key={brand.id}
-            onClick={() => handleBrandClick(brand.name, brand.category)}
-            className="flex flex-col items-center gap-2 shrink-0 cursor-pointer group select-none active:scale-95 transition-transform"
-          >
-            {/* Brand Logo Container */}
-            <div className="relative w-16 h-16 sm:w-18 sm:h-18 rounded-2xl bg-white dark:bg-[#1E1E1E] border border-zinc-200/90 dark:border-zinc-750 p-2.5 flex items-center justify-center shadow-xs group-hover:shadow-md group-hover:border-[#DC0101] transition-all">
-              <img
-                src={brand.logo}
-                alt={brand.name}
-                className="w-full h-full object-contain filter drop-shadow-xs group-hover:scale-105 transition-transform"
-                onError={(e) => {
-                  (e.target as HTMLElement).style.display = "none";
-                }}
-              />
-              <span
-                style={{ color: brand.color }}
-                className="font-black text-xs hidden group-has-[img:not([style*='display: none'])]:hidden"
+            return (
+              <button
+                type="button"
+                key={brand.id}
+                onClick={() => handleBrandClick(brand)}
+                className="flex flex-col items-center gap-2 shrink-0 cursor-pointer group select-none active:scale-95 transition-transform focus:outline-none"
               >
-                {brand.name}
-              </span>
+                {/* Brand Logo Container */}
+                <div className="relative w-16 h-16 sm:w-18 sm:h-18 rounded-2xl bg-white dark:bg-[#1E1E1E] border border-zinc-200/90 dark:border-zinc-700 p-2 flex items-center justify-center shadow-xs group-hover:shadow-md group-hover:border-[#DC0101] transition-all overflow-hidden">
+                  {hasImage ? (
+                    <img
+                      src={brand.imageUrl}
+                      alt={brand.name}
+                      className="w-full h-full object-contain filter drop-shadow-xs group-hover:scale-105 transition-transform rounded-xl"
+                      onError={() =>
+                        setFailedImages((prev) => ({
+                          ...prev,
+                          [brand.id]: true,
+                        }))
+                      }
+                    />
+                  ) : (
+                    <span
+                      style={{ color: accent }}
+                      className="font-black text-base tracking-tight"
+                    >
+                      {brand.name.slice(0, 3).toUpperCase()}
+                    </span>
+                  )}
+                </div>
+
+                {/* Brand Name & Category/Discount Tag */}
+                <div className="text-center max-w-[84px]">
+                  <span className="text-xs font-black text-zinc-900 dark:text-white block group-hover:text-[#DC0101] transition-colors leading-tight truncate">
+                    {brand.name}
+                  </span>
+                  <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 block mt-0.5 truncate">
+                    {subLabel}
+                  </span>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Multi-Outlet Brand Chooser Modal (Matching Mobile BrandShopsScreen) */}
+      {selectedBrandForShops && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fade-in"
+          onClick={() => setSelectedBrandForShops(null)}
+        >
+          <div
+            className="bg-white dark:bg-[#1E1E1E] border border-zinc-200 dark:border-zinc-800 rounded-3xl shadow-2xl max-w-md w-full overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-5 py-4 border-b border-zinc-200 dark:border-zinc-800">
+              <div className="flex items-center gap-3">
+                {selectedBrandForShops.imageUrl &&
+                  !failedImages[selectedBrandForShops.id] && (
+                    <img
+                      src={selectedBrandForShops.imageUrl}
+                      alt={selectedBrandForShops.name}
+                      className="w-10 h-10 rounded-xl object-contain bg-zinc-50 dark:bg-zinc-800 p-1 border border-zinc-200 dark:border-zinc-700"
+                    />
+                  )}
+                <div>
+                  <h3 className="text-base font-black text-zinc-900 dark:text-white">
+                    {selectedBrandForShops.name} Outlets
+                  </h3>
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                    Select an outlet to view live deals
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setSelectedBrandForShops(null)}
+                className="p-2 rounded-full text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
             </div>
 
-            {/* Brand Name & Tag */}
-            <div className="text-center">
-              <span className="text-xs font-black text-zinc-900 dark:text-white block group-hover:text-[#DC0101] transition-colors leading-tight">
-                {brand.name}
-              </span>
-              <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 block mt-0.5">
-                {brand.discount}
-              </span>
+            <div className="p-4 space-y-2.5 max-h-[60vh] overflow-y-auto">
+              {loadingShops ? (
+                <p className="text-xs text-center text-zinc-500 py-6">
+                  Loading outlets...
+                </p>
+              ) : (
+                brandShops.map((shop) => (
+                  <button
+                    key={shop.id}
+                    onClick={() => {
+                      setSelectedBrandForShops(null);
+                      openShopDetails(shop.id);
+                    }}
+                    className="w-full flex items-center gap-3 p-3 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-900/50 hover:border-[#DC0101] text-left transition-all cursor-pointer group"
+                  >
+                    <div className="w-12 h-12 rounded-xl overflow-hidden bg-white dark:bg-zinc-800 shrink-0 border border-zinc-200 dark:border-zinc-700 flex items-center justify-center">
+                      {shop.logoUrl ? (
+                        <img
+                          src={shop.logoUrl}
+                          alt={shop.name}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <Store className="w-5 h-5 text-zinc-400" />
+                      )}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-black text-zinc-900 dark:text-white truncate group-hover:text-[#DC0101]">
+                        {shop.name}
+                      </p>
+                      <p className="text-xs text-zinc-500 dark:text-zinc-400 flex items-center gap-1 truncate mt-0.5">
+                        <MapPin className="w-3 h-3 text-[#DC0101] shrink-0" />
+                        <span className="truncate">{shop.address}</span>
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1 text-xs font-bold text-amber-600 dark:text-amber-400 shrink-0">
+                      <Star className="w-3.5 h-3.5 fill-current" />
+                      <span>{shop.rating}</span>
+                    </div>
+                  </button>
+                ))
+              )}
             </div>
           </div>
-        ))}
-      </div>
-    </section>
+        </div>
+      )}
+    </>
   );
 }
