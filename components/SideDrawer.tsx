@@ -82,30 +82,7 @@ export default function SideDrawer() {
             setPurchases([]);
           }
         } else {
-          const defaults = [
-            {
-              id: "purch-1",
-              businessName: "Pizza Hut",
-              title: "Double Cheese Pizza Deal",
-              discount: "34% OFF",
-              code: "PIZZAHUT34",
-              validTill: "10 July 2026",
-              qrText: "OUIYAPZHUT34"
-            },
-            {
-              id: "purch-2",
-              businessName: "Burger Hut",
-              title: "Maharaja Veggie Combo Pass",
-              discount: "50% OFF",
-              code: "BURGER50",
-              validTill: "24 July 2026",
-              qrText: "OUIYABRGR50"
-            }
-          ];
-          try {
-            localStorage.setItem("ouiya_purchased_coupons", JSON.stringify(defaults));
-          } catch {}
-          setPurchases(defaults);
+          setPurchases([]);
         }
       }
     }

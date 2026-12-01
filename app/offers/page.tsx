@@ -1,24 +1,36 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { useApp } from "../../lib/AppContext";
 import { 
   getOffers, 
   getBusinessesFromFirebase, 
   getCategoriesFromFirebase, 
-  OFFICIAL_CATEGORIES, 
-  INITIAL_MOCK_OFFERS,
+  OFFICIAL_CATEGORIES,
   Offer, 
   Business, 
   Category, 
   matchesSubCategory,
-  normalizeCategory
+  normalizeCategory,
+  CATEGORY_PROFILES
 } from "../../lib/db";
 import CategoryBannerCarousel from "../../components/CategoryBannerCarousel";
 import OfferCard from "../../components/OfferCard";
+import SubCategoryTwoRowGrid from "../../components/SubCategoryTwoRowGrid";
+import Navbar from "../../components/Navbar";
+import SideDrawer from "../../components/SideDrawer";
+import Footer from "../../components/Footer";
+import BottomNav from "../../components/BottomNav";
+import OfferDetailModal from "../../components/OfferDetailModal";
+import ShopDetailModal from "../../components/ShopDetailModal";
+import CartModal from "../../components/CartModal";
+import AuthModal from "../../components/AuthModal";
+import LocationModal from "../../components/LocationModal";
+import CouponSuccessModal from "../../components/CouponSuccessModal";
 import { 
   ArrowLeft, Search, Star, Heart, MapPin, 
-  Sparkles, Flame, Percent, ChevronRight, Filter, Tag, ArrowUpRight
+  Sparkles, Flame, Percent, ChevronRight, Filter, Tag, ArrowUpRight, Zap, ShoppingBag
 } from "lucide-react";
 
 // Helper to resolve real PNG category icons matching the Mobile App
@@ -145,19 +157,68 @@ const CATEGORY_BANNERS: Record<string, { title: string; subtitle: string; discou
   }
 };
 
+// Reliable subcategory emoji helper matching App Screenshot 6
+const getSubEmoji = (sub: string): string => {
+  const lower = sub.toLowerCase().trim();
+  if (lower === "all") return "🌟";
+  if (lower.includes("cafe") || lower.includes("coffee") || lower.includes("tea")) return "☕";
+  if (lower.includes("restaurant") || lower.includes("dine")) return "🍽️";
+  if (lower.includes("fast food") || lower.includes("burger") || lower.includes("pizza")) return "🍔";
+  if (lower.includes("sweet") || lower.includes("dessert") || lower.includes("cake") || lower.includes("bakery")) return "🍰";
+  if (lower.includes("ice cream")) return "🍦";
+  if (lower.includes("snack") || lower.includes("fries")) return "🍟";
+  if (lower.includes("biryani") || lower.includes("rice")) return "🍚";
+  if (lower.includes("vegetarian") || lower === "veg") return "🥗";
+  if (lower.includes("non-veg") || lower.includes("non veg") || lower.includes("chicken") || lower.includes("meat")) return "🍗";
+  if (lower.includes("street")) return "🌮";
+  if (lower.includes("mandi")) return "🍛";
+  if (lower.includes("hotel")) return "🏨";
+  if (lower.includes("resort")) return "🏖️";
+  if (lower.includes("villa") || lower.includes("homestay") || lower.includes("lodge") || lower.includes("guesthouse")) return "🏡";
+  if (lower.includes("scooter") || lower.includes("electric")) return "🛵";
+  if (lower.includes("bike") || lower.includes("gear")) return "🏍️";
+  if (lower.includes("car")) return "🚗";
+  if (lower.includes("hair")) return "💈";
+  if (lower.includes("facial") || lower.includes("spa") || lower.includes("massage") || lower.includes("ayurved")) return "💆";
+  if (lower.includes("makeup") || lower.includes("bridal")) return "💄";
+  if (lower.includes("pub") || lower.includes("bar") || lower.includes("club") || lower.includes("lounge")) return "🍸";
+  if (lower.includes("dj") || lower.includes("music")) return "🎧";
+  if (lower.includes("boat") || lower.includes("kayak") || lower.includes("cruise")) return "⛵";
+  if (lower.includes("game") || lower.includes("gaming") || lower.includes("arcade")) return "🎮";
+  if (lower.includes("theatre") || lower.includes("movie")) return "🎬";
+  if (lower.includes("bowling")) return "🎳";
+  if (lower.includes("screen") || lower.includes("mobile") || lower.includes("repair")) return "📱";
+  return "✨";
+};
+
 export default function CategoryBrowseView() {
   const { 
     selectedCategory, 
     setSelectedCategory, 
+    selectedSubCategory,
+    setSelectedSubCategory,
     setTab, 
     searchQuery, 
     setSearchQuery,
-    openOfferDetails
+    openOfferDetails,
+    cart,
+    isLocationModalOpen,
+    closeLocationModal,
+    location,
+    isLocationPrompt,
+    setLocation
   } = useApp();
 
-  const [offers, setOffers] = useState<Offer[]>(INITIAL_MOCK_OFFERS);
-  const [categoriesList, setCategoriesList] = useState<Category[]>(OFFICIAL_CATEGORIES);
+  const totalCartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
+
+  const pathname = usePathname();
+  const router = useRouter();
+  const isStandalone = pathname === "/offers";
+
+  const [offers, setOffers] = useState<Offer[]>([]);
+  const [categoriesList, setCategoriesList] = useState<Category[]>([]);
   const [activeSubCategory, setActiveSubCategory] = useState<string>("All");
+  const [mobileSelectedCatId, setMobileSelectedCatId] = useState<string>("food");
 
   useEffect(() => {
     getCategoriesFromFirebase().then((cats) => {
@@ -188,25 +249,29 @@ export default function CategoryBrowseView() {
     setSelectedCategory("All");
     setSearchQuery("");
     setTab("home");
+    if (pathname && pathname !== "/") {
+      router.push("/");
+    }
   };
+
+  const activeCatDoc = useMemo(() => {
+    if (isAll) return null;
+    const norm = normalizeCategory(selectedCategory).toLowerCase().trim();
+    return categoriesList.find(c => {
+      const name = (c.name || "").toLowerCase().trim();
+      const id = (c.id || "").toLowerCase().trim();
+      return name === norm || id === norm || norm.includes(name) || name.includes(norm);
+    });
+  }, [selectedCategory, isAll, categoriesList]);
 
   const subCategoriesList = useMemo(() => {
     if (isAll) return ["All", "Top Rated", "New Arrivals", "Best Discount"];
-    const norm = normalizeCategory(selectedCategory);
-    const catKey = norm.toLowerCase().trim();
-    
-    const activeCatDoc = categoriesList.find(c => {
-      const name = (c.name || "").toLowerCase().trim();
-      const id = (c.id || "").toLowerCase().trim();
-      return name === catKey || id === catKey || catKey.includes(name) || name.includes(catKey);
-    });
-
     if (activeCatDoc && activeCatDoc.subcategories && activeCatDoc.subcategories.length > 0) {
       return ["All", ...activeCatDoc.subcategories];
     }
-
+    const norm = normalizeCategory(selectedCategory);
     return SUB_CATEGORIES[norm] || SUB_CATEGORIES[selectedCategory] || ["All", "Top Rated", "New Arrivals", "Best Discount"];
-  }, [selectedCategory, isAll, categoriesList]);
+  }, [selectedCategory, isAll, activeCatDoc]);
 
   // Filtered offers by sub-category tab
   const filteredOffers = useMemo(() => {
@@ -214,9 +279,164 @@ export default function CategoryBrowseView() {
     return offers.filter((o) => matchesSubCategory(o, activeSubCategory));
   }, [offers, activeSubCategory]);
 
-  return (
+  const normCategory = normalizeCategory(selectedCategory).toLowerCase().replace(/[\s_]+/g, "_");
+  const profile = CATEGORY_PROFILES[normCategory] || {
+    title: isAll ? "All Verified Categories" : selectedCategory,
+    subtitle: isAll ? "Discover verified discount coupons, resort stays, two wheeler rentals & lifestyle deals in Pondicherry" : `Explore verified offers and discounts in ${selectedCategory}`,
+    tagline: "Verified Deals in Pondicherry",
+    iconName: resolveCategoryIcon(selectedCategory) || "/assets/category_icons/cat_accommodation.png",
+    popularFilters: subCategoriesList
+  };
+
+  // Recommended & Popular subsets for category dashboard
+  const recommendedCategoryOffers = useMemo(() => {
+    return filteredOffers.filter(o => Boolean(o.isTopOffer) || (o.rating && o.rating >= 4.6)).slice(0, 6);
+  }, [filteredOffers]);
+
+  const popularCategoryOffers = useMemo(() => {
+    return filteredOffers.filter(o => (o.discount && o.discount.includes("%")) || Boolean(o.isNewArrival)).slice(0, 6);
+  }, [filteredOffers]);
+
+  const allCategories = categoriesList.length > 0 ? categoriesList : OFFICIAL_CATEGORIES;
+  const activeMobileCat = allCategories.find(c => 
+    c.id.toLowerCase() === mobileSelectedCatId.toLowerCase() || 
+    c.name.toLowerCase() === mobileSelectedCatId.toLowerCase()
+  ) || allCategories.find(c => c.id.toLowerCase() === "food") || allCategories[0] || OFFICIAL_CATEGORIES[1];
+
+  const activeMobileSubs = useMemo(() => {
+    if (activeMobileCat.subcategoriesData && activeMobileCat.subcategoriesData.length > 0) {
+      return activeMobileCat.subcategoriesData.filter(s => s.title.toLowerCase() !== "all");
+    }
+    if (activeMobileCat.subcategories && activeMobileCat.subcategories.length > 0) {
+      return activeMobileCat.subcategories
+        .filter(s => s.toLowerCase() !== "all")
+        .map(s => ({ id: s.toLowerCase().replace(/[^a-z0-9]/g, ""), title: s }));
+    }
+    const fallbackList = SUB_CATEGORIES[activeMobileCat.name] || ["Restaurant", "Cafe", "Fast Food"];
+    return fallbackList.filter(s => s.toLowerCase() !== "all").map(s => ({ id: s.toLowerCase().replace(/[^a-z0-9]/g, ""), title: s }));
+  }, [activeMobileCat]);
+
+  const content = (
     <div className="w-full pb-24 animate-fade-in select-none bg-[#F7F7F7] dark:bg-[#18181B]">
       
+      {/* ── MOBILE SPLIT-SCREEN CATEGORIES VIEW (Matching App Screenshot 6) ── */}
+      <div className="md:hidden flex flex-col h-[calc(100vh-125px)] bg-white dark:bg-[#121620]">
+        {/* Red Header Bar matching Flutter CategoriesScreen */}
+        <div className="bg-[#DC0101] text-white px-4 py-3 flex items-center justify-between shrink-0 shadow-md">
+          <h1 className="text-lg font-black tracking-tight">All Categories</h1>
+          <div className="flex items-center gap-2">
+            <button 
+              onClick={() => { setTab("home"); }}
+              className="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center text-white cursor-pointer active:scale-95"
+              title="Search"
+            >
+              <Search className="w-4 h-4" />
+            </button>
+            <button 
+              onClick={() => { setTab("cart"); }}
+              className="relative w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center text-white cursor-pointer active:scale-95"
+              title="View Cart"
+            >
+              <ShoppingBag className="w-4 h-4" />
+              {totalCartCount > 0 && (
+                <span className="absolute -top-1 -right-1 bg-amber-300 text-zinc-950 text-[9px] font-black rounded-full h-4 w-4 flex items-center justify-center border-2 border-[#DC0101]">
+                  {totalCartCount}
+                </span>
+              )}
+            </button>
+          </div>
+        </div>
+
+        {/* Split Screen Container */}
+        <div className="flex-1 flex overflow-hidden">
+          {/* Left Vertical Categories Rail */}
+          <div className="w-[88px] shrink-0 overflow-y-auto no-scrollbar bg-zinc-50 dark:bg-[#161616] border-r border-zinc-200/80 dark:border-zinc-800 py-1">
+            {allCategories.map((cat) => {
+              const isSelected = activeMobileCat.id.toLowerCase() === cat.id.toLowerCase();
+              const iconPath = cat.iconName || resolveCategoryIcon(cat.name);
+
+              return (
+                <button
+                  key={cat.id}
+                  onClick={() => setMobileSelectedCatId(cat.id)}
+                  className={`w-full py-3 px-1 flex flex-col items-center justify-center text-center transition-all relative cursor-pointer ${
+                    isSelected 
+                      ? "bg-white dark:bg-[#1E1E1E] text-[#DC0101] font-black" 
+                      : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 font-medium"
+                  }`}
+                >
+                  {isSelected && (
+                    <div className="absolute left-0 top-0 bottom-0 w-1 bg-[#DC0101] rounded-r-md" />
+                  )}
+                  <div className={`w-11 h-11 rounded-2xl flex items-center justify-center p-1.5 mb-1 transition-transform ${
+                    isSelected ? "bg-red-50 dark:bg-red-950/40 scale-105 ring-1 ring-[#DC0101]/30" : "bg-white dark:bg-zinc-800/80 shadow-2xs"
+                  }`}>
+                    {iconPath ? (
+                      <img src={iconPath} alt="" className="w-7 h-7 object-contain" />
+                    ) : (
+                      <span className="text-xl">🛍️</span>
+                    )}
+                  </div>
+                  <span className="text-[10px] leading-tight line-clamp-2 px-1">
+                    {cat.name}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Right Subcategories 3-Column Grid */}
+          <div className="flex-1 overflow-y-auto p-3.5 bg-white dark:bg-[#18181B] space-y-3">
+            <h2 className="text-sm font-black text-zinc-900 dark:text-white tracking-tight flex items-center gap-1.5">
+              <span>Explore {activeMobileCat.name}</span>
+            </h2>
+
+            <div className="grid grid-cols-3 gap-2">
+              {activeMobileSubs.map((sub: any) => {
+                const title = typeof sub === "string" ? sub : sub.title;
+                const emoji = getSubEmoji(title);
+                const imgUrl = typeof sub === "object" ? sub.imageUrl : null;
+
+                return (
+                  <div
+                    key={title}
+                    onClick={() => {
+                      setSelectedCategory(activeMobileCat.name);
+                      setSelectedSubCategory(title);
+                      setTab("home");
+                    }}
+                    className="group bg-zinc-50/70 dark:bg-[#1E1E1E] border border-zinc-200/80 dark:border-zinc-800 rounded-2xl p-2 flex flex-col items-center justify-between text-center shadow-2xs hover:shadow-xs active:scale-95 transition-all cursor-pointer"
+                  >
+                    <div className="w-12 h-12 rounded-xl bg-white dark:bg-zinc-800/60 flex items-center justify-center mb-1">
+                      {imgUrl ? (
+                        <img 
+                          src={imgUrl} 
+                          alt={title} 
+                          className="w-8 h-8 object-contain" 
+                          onError={(e) => { 
+                            (e.target as HTMLElement).style.display = "none"; 
+                          }} 
+                        />
+                      ) : (
+                        <span className="text-2xl">{emoji}</span>
+                      )}
+                    </div>
+                    <span className="bg-teal-700 hover:bg-teal-800 text-white font-black text-[8.5px] uppercase tracking-wider px-2 py-0.5 rounded-full shadow-2xs">
+                      BUY NOW
+                    </span>
+                    <span className="text-[10px] font-bold text-zinc-800 dark:text-zinc-200 line-clamp-1 mt-1 leading-snug">
+                      {title}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* ── DESKTOP & TABLET: Rich Category Browse View ── */}
+      <div className="hidden md:block">
       {/* 1. Header Navigation */}
       <div className="sticky top-16 z-30 bg-white dark:bg-[#121620] border-b border-zinc-200/80 dark:border-zinc-800 px-3 sm:px-8 py-3.5 shadow-sm space-y-3">
         <div className="flex items-center justify-between gap-3">
@@ -293,39 +513,120 @@ export default function CategoryBrowseView() {
       {/* Main Content Area */}
       <div className="max-w-[1600px] mx-auto px-3 sm:px-6 lg:px-8 mt-5 space-y-6">
 
-        {/* 2. Sub-Category Scrollable Pills Row */}
-        <div className="bg-white dark:bg-[#121620] border border-zinc-200/80 dark:border-zinc-800 rounded-2xl p-3 shadow-xs flex items-center gap-2 overflow-x-auto no-scrollbar">
-          <span className="text-[10px] font-black uppercase text-zinc-400 shrink-0 px-1 flex items-center gap-1">
-            <Filter className="w-3 h-3 text-[#DC0101]" />
-            <span>Filter:</span>
-          </span>
-          {subCategoriesList.map((subCat) => (
-            <button
-              key={subCat}
-              onClick={() => setActiveSubCategory(subCat)}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-black shrink-0 transition-all cursor-pointer whitespace-nowrap ${
-                activeSubCategory === subCat
-                  ? "bg-[#DC0101] text-white shadow-xs scale-102"
-                  : "bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700"
-              }`}
-            >
-              {subCat}
-            </button>
-          ))}
+        {/* 2. Category Profile Banner (Matching Flutter App CategoryDashboardScreen Header) */}
+        <div className="bg-white dark:bg-[#121620] border border-zinc-200/80 dark:border-zinc-800 rounded-3xl p-5 sm:p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5 sm:gap-4">
+            <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-red-50 dark:bg-red-950/40 border border-red-100 dark:border-red-900/40 p-2.5 flex items-center justify-center shrink-0">
+              <img
+                src={profile.iconName || resolveCategoryIcon(selectedCategory) || "/assets/category_icons/cat_accommodation.png"}
+                alt=""
+                className="w-full h-full object-contain filter drop-shadow-xs"
+              />
+            </div>
+            <div className="space-y-1">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2 className="text-lg sm:text-xl font-black text-zinc-900 dark:text-white tracking-tight">
+                  {isAll ? "All Pondicherry Deals" : profile.title}
+                </h2>
+                <span className="text-[10px] font-black uppercase tracking-wider bg-red-50 dark:bg-red-950/60 text-[#DC0101] px-2.5 py-0.5 rounded-full border border-red-200 dark:border-red-900/60">
+                  {filteredOffers.length} Verified Deals
+                </span>
+              </div>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400 font-medium max-w-xl leading-relaxed">
+                {profile.subtitle}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <div className="bg-zinc-50 dark:bg-zinc-800/80 border border-zinc-200/60 dark:border-zinc-700/60 px-4 py-2 rounded-2xl text-left sm:text-right">
+              <span className="text-[10px] font-bold text-zinc-400 block uppercase tracking-wider">Curated Benefit</span>
+              <span className="text-xs font-black text-[#DC0101]">{profile.tagline}</span>
+            </div>
+          </div>
         </div>
 
-        {/* 3. Category Promotional Hero Banner Slideshow (Category Banners Carousel) */}
+        {/* 3. Category Promotional Hero Banner Carousel (Banners First) */}
         <CategoryBannerCarousel
           categoryId={selectedCategory}
           categoryName={selectedCategory}
         />
 
-        {/* 4. Filtered Deal Offers Grid */}
+        {/* 4. SubCategory 2-Row Grid with 3D Animated Icons (Matching Flutter SubCategoryTwoRowGrid) */}
+        <SubCategoryTwoRowGrid
+          categoryTitle={selectedCategory}
+          subcategories={subCategoriesList}
+          subcategoriesData={activeCatDoc?.subcategoriesData}
+          activeSubCategory={activeSubCategory}
+          onSelectSubCategory={(sub) => setActiveSubCategory(sub)}
+        />
+
+        {/* 5. Recommended For You Horizontal Section (When browsing general/All) */}
+        {recommendedCategoryOffers.length > 0 && activeSubCategory === "All" && (
+          <section className="space-y-3.5 pt-1">
+            <div className="flex justify-between items-center">
+              <div className="flex items-center gap-2">
+                <Zap className="w-5 h-5 text-[#DC0101]" />
+                <h3 className="text-base font-black tracking-tight text-zinc-900 dark:text-white">
+                  Recommended for You
+                </h3>
+              </div>
+              <span className="text-[11px] font-bold text-[#DC0101] bg-red-50 dark:bg-red-950/40 px-2.5 py-0.5 rounded-full border border-red-100 dark:border-red-900/30">
+                Top Picks
+              </span>
+            </div>
+
+            <div className="flex gap-4 overflow-x-auto no-scrollbar py-1 -mx-1 px-1 scroll-smooth">
+              {recommendedCategoryOffers.map((offer) => (
+                <div key={offer.id} className="w-[260px] shrink-0">
+                  <OfferCard
+                    offer={offer}
+                    onViewOffer={(o) => openOfferDetails(o)}
+                  />
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* 6. Popular Offers Section (When browsing general/All) */}
+        {popularCategoryOffers.length > 0 && activeSubCategory === "All" && (
+          <section className="space-y-3.5 pt-1">
+            <div className="flex justify-between items-center">
+              <div className="flex items-center gap-2">
+                <Flame className="w-5 h-5 text-orange-500 fill-orange-500" />
+                <h3 className="text-base font-black tracking-tight text-zinc-900 dark:text-white">
+                  Popular Offers
+                </h3>
+              </div>
+              <span className="text-xs font-bold text-zinc-400">
+                Up to 50% OFF
+              </span>
+            </div>
+
+            <div className="flex gap-4 overflow-x-auto no-scrollbar py-1 -mx-1 px-1 scroll-smooth">
+              {popularCategoryOffers.map((offer) => (
+                <div key={offer.id} className="w-[260px] shrink-0">
+                  <OfferCard
+                    offer={offer}
+                    onViewOffer={(o) => openOfferDetails(o)}
+                  />
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* 7. Filtered Deal Offers Grid */}
         <section className="space-y-4 pt-1">
           <div className="flex justify-between items-center border-b border-zinc-200/80 dark:border-zinc-800/80 pb-2.5">
             <h3 className="text-base font-black tracking-tight text-zinc-900 dark:text-white flex items-center gap-2">
               <Tag className="w-4 h-4 text-[#DC0101]" />
-              <span>{isAll ? "All Verified Deals" : `${selectedCategory} Deals`}</span>
+              <span>
+                {activeSubCategory === "All" 
+                  ? (isAll ? "All Verified Deals" : `All ${selectedCategory} Deals`)
+                  : `${activeSubCategory} Deals`}
+              </span>
             </h3>
             <span className="text-xs font-bold text-zinc-500">
               {filteredOffers.length} Deals Found
@@ -357,13 +658,42 @@ export default function CategoryBrowseView() {
                 onClick={() => setActiveSubCategory("All")}
                 className="bg-[#DC0101] text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-sm hover:bg-[#B91C1C] transition-all cursor-pointer"
               >
-                Show All {isAll ? "" : selectedCategory} Deals
+                Show All {isAll ? "" : `${selectedCategory} `}Deals
               </button>
             </div>
           )}
         </section>
 
       </div>
+      </div>
     </div>
   );
+
+  if (isStandalone) {
+    return (
+      <div className="flex flex-col min-h-screen bg-[#F7F7F7] dark:bg-[#18181B] text-zinc-900 dark:text-zinc-100 transition-colors duration-300 font-sans">
+        <Navbar />
+        <main className="flex-grow">{content}</main>
+        <Footer />
+        <BottomNav />
+        <SideDrawer />
+        <OfferDetailModal />
+        <ShopDetailModal />
+        <CartModal />
+        <AuthModal />
+        <LocationModal 
+          isOpen={isLocationModalOpen}
+          onClose={closeLocationModal}
+          selectedLocation={location}
+          isPromptMode={isLocationPrompt}
+          onSelectLocation={(loc, coords) => {
+            setLocation(loc, coords);
+          }}
+        />
+        <CouponSuccessModal />
+      </div>
+    );
+  }
+
+  return content;
 }

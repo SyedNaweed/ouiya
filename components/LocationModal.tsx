@@ -31,6 +31,7 @@ export const POPULAR_LOCATIONS: LocationItem[] = [
   { name: "Muthialpet", area: "East Coastal Zone", lat: 11.9540, lng: 79.8310 },
   { name: "Villianur", area: "West Heritage Zone", lat: 11.9150, lng: 79.7570 },
   { name: "JIPMER / Gorimedu", area: "North Academic Zone", lat: 11.9520, lng: 79.7990 },
+  { name: "Outside Pondicherry", area: "Outside Union Territory bounds", lat: 13.0827, lng: 80.2707 },
   { name: "All Locations", area: "Puducherry Union Territory", lat: 11.9416, lng: 79.8083 },
 ];
 
@@ -71,7 +72,7 @@ export function getNearestPondicherryArea(lat: number, lng: number): { name: str
   if (inPondy) {
     return { name: nearest, isPondy: true };
   }
-  return { name: "White Town / Heritage Town", isPondy: false };
+  return { name: "Outside Pondicherry", isPondy: false };
 }
 
 interface LocationModalProps {
@@ -131,7 +132,7 @@ export default function LocationModal({
         if (result.isPondy) {
           setStatusMessage(`Location verified: ${chosenLocation} ✓`);
         } else {
-          setStatusMessage("Outside Pondicherry bounds. Set to White Town to explore deals! ✓");
+          setStatusMessage("You are outside Pondicherry. Displaying verified Pondicherry deals!");
         }
 
         onSelectLocation(chosenLocation, { lat: latitude, lng: longitude });
@@ -139,7 +140,7 @@ export default function LocationModal({
         // Smooth auto-dismiss after confirming detected location
         setTimeout(() => {
           onClose();
-        }, 800);
+        }, 1200);
       },
       (error) => {
         console.warn("GPS Location error:", error);

@@ -1,12 +1,21 @@
 import type { Metadata, Viewport } from "next";
+import { Roboto } from "next/font/google";
 import "./globals.css";
 import { AppProvider } from "../lib/AppContext";
+
+const roboto = Roboto({
+  weight: ["300", "400", "500", "700", "900"],
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-roboto",
+});
 
 export const viewport: Viewport = {
   themeColor: "#DC0101",
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
+  viewportFit: "cover",
 };
 
 export const metadata: Metadata = {
@@ -40,9 +49,9 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className="font-sans h-full antialiased scroll-smooth"
+      className={`${roboto.variable} font-sans h-full antialiased scroll-smooth`}
     >
-      <body className="min-h-full flex flex-col bg-[#F7F7F7] dark:bg-[#18181B] text-[#1A1A1A] dark:text-[#F9FAFB] selection:bg-[#DC0101] selection:text-white">
+      <body className="min-h-full flex flex-col bg-[#F7F7F7] dark:bg-[#18181B] text-[#1A1A1A] dark:text-[#F9FAFB] selection:bg-[#DC0101] selection:text-white font-sans">
         <AppProvider>{children}</AppProvider>
       </body>
     </html>

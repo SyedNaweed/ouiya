@@ -1,5 +1,5 @@
 import { db } from "./firebase";
-import { collection, addDoc, getDocs } from "@firebase/firestore";
+import { collection, addDoc, getDocs, query, where, limit } from "@firebase/firestore";
 
 export interface Offer {
   id: string;
@@ -36,12 +36,20 @@ export interface Offer {
   shopId: string; // Links to the Business
 }
 
+export interface SubCategoryItem {
+  id: string;
+  title: string;
+  imageUrl?: string;
+  icon?: string;
+}
+
 export interface Category {
   id: string;
   name: string;
   iconName: string;
   offersCount: number;
   subcategories?: string[];
+  subcategoriesData?: SubCategoryItem[];
 }
 
 export interface Business {
@@ -79,42 +87,86 @@ export interface Business {
   }[];
 }
 
-// 11 Official Categories matching the Mobile App sequence (kDefaultMockCategories)
+// 11 Live Firestore Categories matching Mobile App (kDefaultMockCategories & Firestore sequence)
 export const OFFICIAL_CATEGORIES: Category[] = [
   {
     id: "accommodation",
     name: "Accommodation",
     iconName: "/assets/category_icons/cat_accommodation.png",
     offersCount: 0,
-    subcategories: ["Hotels", "Resorts", "Homestays", "Lodges", "Guest Houses", "Villas"]
+    subcategories: ["Hotels", "Resorts", "Homestays", "Lodges", "Guest Houses", "Villas"],
+    subcategoriesData: [
+      { id: "hotels", title: "Hotels", imageUrl: "https://firebasestorage.googleapis.com/v0/b/oandd-116b5.firebasestorage.app/o/subcategories%2F1795418240062_hotel.png?alt=media&token=ab4ee979-cbbe-4af0-a8da-04e211900fe3" },
+      { id: "resorts", title: "Resorts", imageUrl: "https://firebasestorage.googleapis.com/v0/b/oandd-116b5.firebasestorage.app/o/subcategories%2F1795504665956_resort%20(1).png?alt=media&token=9ca23da9-86ff-4fc7-a28f-f88ddac697ba" },
+      { id: "homestays", title: "Homestays", imageUrl: "https://firebasestorage.googleapis.com/v0/b/oandd-116b5.firebasestorage.app/o/subcategories%2F1795418437470_homestay.png?alt=media&token=026b2128-c1a3-46d6-820f-18f9e64c0b44" },
+      { id: "lodges", title: "Lodges", imageUrl: "https://firebasestorage.googleapis.com/v0/b/oandd-116b5.firebasestorage.app/o/subcategories%2F1795418351860_motel.png?alt=media&token=1ce36e93-8f3c-40a8-bbc6-31d6e91ee6c2" },
+      { id: "guest_houses", title: "Guest Houses", imageUrl: "https://firebasestorage.googleapis.com/v0/b/oandd-116b5.firebasestorage.app/o/subcategories%2F1795421704598_guesthouse.png?alt=media&token=4ea29fe2-f884-4194-a9f9-b347d156396c" },
+      { id: "villas", title: "Villas", imageUrl: "https://firebasestorage.googleapis.com/v0/b/oandd-116b5.firebasestorage.app/o/subcategories%2F1795418394732_building.png?alt=media&token=bbd8275c-ef59-4fee-9bff-933233027760" }
+    ]
   },
   {
     id: "food",
     name: "Food",
     iconName: "/assets/category_icons/cat_food.png",
     offersCount: 0,
-    subcategories: ["Restaurant", "Cafe", "Fast Food", "Sweets & Desserts", "Ice Cream", "Snacks", "Biryani", "Vegetarian", "Non-Vegetarian", "Street food"]
+    subcategories: ["Restaurant", "Cafe", "Fast Food", "Sweets & Desserts", "Ice Cream", "Snacks", "Biryani", "Vegetarian", "Non-Vegetarian", "Street food", "Mandi"],
+    subcategoriesData: [
+      { id: "restaurant", title: "Restaurant", imageUrl: "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Food/Fork%20and%20Knife%20with%20Plate.png" },
+      { id: "cafe", title: "Cafe", imageUrl: "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Food/Hot%20Beverage.png" },
+      { id: "fast_food", title: "Fast Food", imageUrl: "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Food/Hamburger.png" },
+      { id: "sweets_desserts", title: "Sweets & Desserts", imageUrl: "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Food/Shortcake.png" },
+      { id: "ice_cream", title: "Ice Cream", imageUrl: "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Food/Ice%20Cream.png" },
+      { id: "snacks", title: "Snacks", imageUrl: "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Food/French%20Fries.png" },
+      { id: "biryani", title: "Biryani", imageUrl: "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Food/Cooked%20Rice.png" },
+      { id: "vegetarian", title: "Vegetarian", imageUrl: "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Food/Green%20Salad.png" },
+      { id: "non_vegetarian", title: "Non-Vegetarian", imageUrl: "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Food/Poultry%20Leg.png" },
+      { id: "street_food", title: "Street food", imageUrl: "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Food/Taco.png" },
+      { id: "mandi", title: "Mandi", imageUrl: "https://firebasestorage.googleapis.com/v0/b/oandd-116b5.firebasestorage.app/o/subcategories%2F1795422964231_mandi.png?alt=media&token=16400fc0-887c-4171-aefa-e14a78bd2ea1" }
+    ]
   },
   {
     id: "two_wheeler_rental",
     name: "Two Wheeler Rental",
     iconName: "/assets/category_icons/cat_two_wheeler_rental.png",
     offersCount: 0,
-    subcategories: ["Scooters", "Bikes", "Electric Scooters", "Premium Bikes", "Gear Bikes"]
+    subcategories: ["Scooters", "Bikes", "Electric Scooters", "Premium Bikes", "Gear Bikes"],
+    subcategoriesData: [
+      { id: "scooters", title: "Scooters", imageUrl: "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/Motor%20Scooter.png" },
+      { id: "bikes", title: "Bikes", imageUrl: "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/Motorcycle.png" },
+      { id: "electric_scooters", title: "Electric Scooters", imageUrl: "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/Motor%20Scooter.png" },
+      { id: "premium_bikes", title: "Premium Bikes", imageUrl: "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/Motorcycle.png" },
+      { id: "gear_bikes", title: "Gear Bikes", imageUrl: "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/Bicycle.png" }
+    ]
   },
   {
     id: "car_wash",
     name: "Car Wash",
     iconName: "/assets/category_icons/cat_car_wash.png",
     offersCount: 0,
-    subcategories: ["Car Wash", "Bike Wash", "Interior Cleaning", "Exterior Cleaning", "Detailing", "Polishing"]
+    subcategories: ["Car Wash", "Bike Wash", "Interior Cleaning", "Exterior Cleaning", "Detailing", "Polishing"],
+    subcategoriesData: [
+      { id: "car_wash", title: "Car Wash", imageUrl: "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/Automobile.png" },
+      { id: "bike_wash", title: "Bike Wash", imageUrl: "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/Motorcycle.png" },
+      { id: "interior_cleaning", title: "Interior Cleaning", imageUrl: "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Sparkles.png" },
+      { id: "exterior_cleaning", title: "Exterior Cleaning", imageUrl: "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/Automobile.png" },
+      { id: "detailing", title: "Detailing", imageUrl: "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Sparkles.png" },
+      { id: "polishing", title: "Polishing", imageUrl: "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Sparkles.png" }
+    ]
   },
   {
     id: "mobile_repair",
     name: "Mobile Repair",
     iconName: "/assets/category_icons/cat_mobile_repair.png",
     offersCount: 0,
-    subcategories: ["Mobile Repair", "Screen Replacement", "Battery Replacement", "Software Service", "Accessories", "Unlocking"]
+    subcategories: ["Mobile Repair", "Screen Replacement", "Battery Replacement", "Software Service", "Accessories", "Unlocking"],
+    subcategoriesData: [
+      { id: "mobile_repair", title: "Mobile Repair", imageUrl: "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Mobile%20Phone.png" },
+      { id: "screen_replacement", title: "Screen Replacement", imageUrl: "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Mobile%20Phone.png" },
+      { id: "battery_replacement", title: "Battery Replacement", imageUrl: "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Battery.png" },
+      { id: "software_service", title: "Software Service", imageUrl: "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Laptop.png" },
+      { id: "accessories", title: "Accessories", imageUrl: "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Headphone.png" },
+      { id: "unlocking", title: "Unlocking", imageUrl: "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Locked.png" }
+    ]
   },
   {
     id: "real_estate",
@@ -202,1097 +254,948 @@ export function normalizeCategory(categoryName?: string): string {
   return categoryName;
 }
 
+export interface CategoryProfile {
+  title: string;
+  subtitle: string;
+  tagline: string;
+  iconName: string;
+  popularFilters: string[];
+}
+
+export const CATEGORY_PROFILES: Record<string, CategoryProfile> = {
+  "accommodation": {
+    title: "Accommodation",
+    subtitle: "Beachfront villas, French quarter boutiques & seaside hotels across Pondicherry",
+    tagline: "Up to 45% OFF on Luxury Stays",
+    iconName: "/assets/category_icons/cat_accommodation.png",
+    popularFilters: ["Hotels", "Resorts", "Homestays", "Villas"]
+  },
+  "food": {
+    title: "Food & Dining",
+    subtitle: "French cafes, authentic wood-fired pizzas, fresh seafood & regional biryanis",
+    tagline: "Flat 30% OFF on Top Bistros",
+    iconName: "/assets/category_icons/cat_food.png",
+    popularFilters: ["Cafe", "Restaurant", "Fast Food", "Biryani", "Sweets & Desserts"]
+  },
+  "two_wheeler_rental": {
+    title: "Two Wheeler Rental",
+    subtitle: "Daily & weekly rentals: Activas, Royal Enfields, scooters & electric bikes",
+    tagline: "Starting from ₹299/day",
+    iconName: "/assets/category_icons/cat_two_wheeler_rental.png",
+    popularFilters: ["Scooters", "Bikes", "Electric Scooters", "Premium Bikes"]
+  },
+  "car_wash": {
+    title: "Car & Bike Wash",
+    subtitle: "Doorstep foam wash, deep interior detailing & ceramic coating discounts",
+    tagline: "Up to 40% OFF Vehicle Spa",
+    iconName: "/assets/category_icons/cat_car_wash.png",
+    popularFilters: ["Car Wash", "Bike Wash", "Interior Cleaning", "Detailing"]
+  },
+  "mobile_repair": {
+    title: "Mobile & Tech Repair",
+    subtitle: "Same-day screen replacements, battery fixes & genuine accessories in White Town",
+    tagline: "Up to 50% OFF Genuine Parts",
+    iconName: "/assets/category_icons/cat_mobile_repair.png",
+    popularFilters: ["Screen Replacement", "Battery Replacement", "Software Service", "Accessories"]
+  },
+  "real_estate": {
+    title: "Real Estate & Properties",
+    subtitle: "Verified residential plots, commercial spaces, heritage villas & sea-facing lands",
+    tagline: "100% Verified Legal Listings",
+    iconName: "/assets/category_icons/cat_real_estate.png",
+    popularFilters: ["Buy Property", "Rent Property", "Residential", "Plots", "Villas"]
+  },
+  "beauty_parlour_saloon": {
+    title: "Beauty Parlour & Saloon",
+    subtitle: "Bridal makeovers, organic facials, hair spas & luxury styling salons",
+    tagline: "Up to 50% OFF Salon Packages",
+    iconName: "/assets/category_icons/cat_beauty_parlour_saloon.png",
+    popularFilters: ["Haircut", "Hair Styling", "Facial", "Makeup", "Bridal Makeup"]
+  },
+  "spa_massage_center": {
+    title: "Spa & Massage Center",
+    subtitle: "Authentic Ayurvedic therapies, Swedish massage & tranquil couple wellness spas",
+    tagline: "Up to 55% OFF Rejuvenation",
+    iconName: "/assets/category_icons/cat_spa_massage_center.png",
+    popularFilters: ["Full Body Massage", "Head Massage", "Couple Massage", "Ayurvedic Massage"]
+  },
+  "night_life": {
+    title: "Night Life & Pubs",
+    subtitle: "Beachside restro-bars, live DJ lounges, craft breweries & happy hour parties",
+    tagline: "Exclusive Happy Hour Deals",
+    iconName: "/assets/category_icons/cat_night_life.png",
+    popularFilters: ["Pubs", "Bars", "Restro Bars", "Clubs", "Live Music"]
+  },
+  "entertainment": {
+    title: "Entertainment & Fun",
+    subtitle: "VR gaming arenas, bowling alleys, water amusement parks & event tickets",
+    tagline: "Up to 35% OFF Family Passes",
+    iconName: "/assets/category_icons/cat_entertainment.png",
+    popularFilters: ["Theme Park", "Theatre", "Gaming", "Bowling", "Arcade"]
+  },
+  "boating_service": {
+    title: "Boating & Water Sports",
+    subtitle: "Chunnambar boat rides, mangrove backwater kayaking, speed boats & sunset cruises",
+    tagline: "Flat 25% OFF Boat Passes",
+    iconName: "/assets/category_icons/cat_boating_service.png",
+    popularFilters: ["Boat Ride", "Speed Boat", "Kayaking", "Cruise", "Sunset Boat Ride"]
+  }
+};
+
+export function resolveSubcategoryImageUrl(categoryTitle?: string, subcategoryTitle?: string, rawUrl = ""): string {
+  if (rawUrl && (rawUrl.startsWith("http") || rawUrl.startsWith("/"))) {
+    return rawUrl;
+  }
+  const lowerSub = (subcategoryTitle || "").toLowerCase().trim();
+
+  // 1. Exact & Food & Dining Subcategories matching mobile app
+  if (lowerSub.includes("vegetarian") || lowerSub === "veg") {
+    return "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Food/Green%20Salad.png";
+  }
+  if (lowerSub.includes("non-veg") || lowerSub.includes("non veg") || lowerSub.includes("chicken") || lowerSub.includes("meat")) {
+    return "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Food/Poultry%20Leg.png";
+  }
+  if (lowerSub.includes("street") || lowerSub.includes("taco") || lowerSub.includes("chaat")) {
+    return "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Food/Taco.png";
+  }
+  if (lowerSub.includes("mandi")) {
+    return "https://firebasestorage.googleapis.com/v0/b/oandd-116b5.firebasestorage.app/o/subcategories%2F1795422964231_mandi.png?alt=media&token=16400fc0-887c-4171-aefa-e14a78bd2ea1";
+  }
+  if (lowerSub.includes("cafe") || lowerSub.includes("coffee") || lowerSub.includes("tea")) {
+    return "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Food/Hot%20Beverage.png";
+  }
+  if (lowerSub.includes("fast food") || lowerSub.includes("burger") || lowerSub.includes("pizza")) {
+    return "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Food/Hamburger.png";
+  }
+  if (lowerSub.includes("snack") || lowerSub.includes("fries")) {
+    return "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Food/French%20Fries.png";
+  }
+  if (lowerSub.includes("biryani") || lowerSub.includes("rice")) {
+    return "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Food/Cooked%20Rice.png";
+  }
+  if (lowerSub.includes("ice cream")) {
+    return "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Food/Ice%20Cream.png";
+  }
+  if (lowerSub.includes("cake") || lowerSub.includes("dessert") || lowerSub.includes("sweet") || lowerSub.includes("bakery")) {
+    return "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Food/Shortcake.png";
+  }
+  if (lowerSub.includes("restaurant") || lowerSub.includes("dine") || lowerSub.includes("dining")) {
+    return "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Food/Fork%20and%20Knife%20with%20Plate.png";
+  }
+
+  // 2. Night Life & Bars
+  if (lowerSub.includes("pub")) {
+    return "https://firebasestorage.googleapis.com/v0/b/oandd-116b5.firebasestorage.app/o/subcategories%2F1795430457921_pub.png?alt=media&token=8d797aae-7994-46a9-a15f-4d786bd9e5c3";
+  }
+  if (lowerSub.includes("restobar") || lowerSub.includes("bar") || lowerSub.includes("lounge")) {
+    return "https://firebasestorage.googleapis.com/v0/b/oandd-116b5.firebasestorage.app/o/subcategories%2F1795430806550_bar.png?alt=media&token=27581669-3e25-4687-845f-a665881a5aa0";
+  }
+  if (lowerSub.includes("dj")) {
+    return "https://firebasestorage.googleapis.com/v0/b/oandd-116b5.firebasestorage.app/o/subcategories%2F1795430617179_dj-music.png?alt=media&token=81f69908-7bed-43c7-b881-56c789b8066b";
+  }
+  if (lowerSub.includes("rooftop")) {
+    return "https://firebasestorage.googleapis.com/v0/b/oandd-116b5.firebasestorage.app/o/subcategories%2F1795430712634_beach-bar.png?alt=media&token=d1b2b693-4cce-40cd-b089-fb658753c432";
+  }
+  if (lowerSub.includes("hookah")) {
+    return "https://firebasestorage.googleapis.com/v0/b/oandd-116b5.firebasestorage.app/o/subcategories%2F1795492444654_hookah.png?alt=media&token=d1b1d06c-7cab-4d54-9ef8-c7bfecc3033a";
+  }
+  if (lowerSub.includes("wine") || lowerSub.includes("drink") || lowerSub.includes("cocktail")) {
+    return "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Food/Cocktail%20Glass.png";
+  }
+
+  // 3. Beauty & Spa
+  if (lowerSub.includes("hotel & beach resort spas") || lowerSub.includes("resort spa")) {
+    return "https://firebasestorage.googleapis.com/v0/b/oandd-116b5.firebasestorage.app/o/subcategories%2F1795430084505_water.png?alt=media&token=902b86e5-7aa2-40d0-bfb2-5bf6d509a9f6";
+  }
+  if (lowerSub.includes("healing") || lowerSub.includes("energy") || lowerSub.includes("alternative")) {
+    return "https://firebasestorage.googleapis.com/v0/b/oandd-116b5.firebasestorage.app/o/subcategories%2F1795430159134_holistic-health.png?alt=media&token=d651d4b3-49da-47e3-9a9a-281b48e037e0";
+  }
+  if (lowerSub.includes("hair spa")) {
+    return "https://firebasestorage.googleapis.com/v0/b/oandd-116b5.firebasestorage.app/o/subcategories%2F1795430263691_hair.png?alt=media&token=b6538093-73dc-4ad5-a7cb-ab8a2dad9842";
+  }
+  if (lowerSub.includes("salon") || lowerSub.includes("saloon")) {
+    return "https://firebasestorage.googleapis.com/v0/b/oandd-116b5.firebasestorage.app/o/subcategories%2F1795430302249_salon.png?alt=media&token=84392a5b-2bb2-40c4-a5ad-278f78a450aa";
+  }
+  if (lowerSub.includes("manicure") || lowerSub.includes("pedicure") || lowerSub.includes("nail")) {
+    return "https://firebasestorage.googleapis.com/v0/b/oandd-116b5.firebasestorage.app/o/subcategories%2F1795430340025_nail-polish.png?alt=media&token=3bd4563d-9ac4-4b37-941c-326646a69c74";
+  }
+  if (lowerSub.includes("hair") || lowerSub.includes("cut") || lowerSub.includes("style")) {
+    return "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Barber%20Pole.png";
+  }
+  if (lowerSub.includes("facial") || lowerSub.includes("skin") || lowerSub.includes("clean") || lowerSub.includes("threading") || lowerSub.includes("wax")) {
+    return "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Sparkles.png";
+  }
+  if (lowerSub.includes("makeup") || lowerSub.includes("bridal") || lowerSub.includes("glow")) {
+    return "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Lipstick.png";
+  }
+  if (lowerSub.includes("massage") || lowerSub.includes("spa") || lowerSub.includes("ayurved") || lowerSub.includes("scrub")) {
+    return "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/Lotus.png";
+  }
+
+  // 4. Rentals & Vehicles
+  if (lowerSub.includes("scooter") || lowerSub.includes("moped") || lowerSub.includes("electric") || lowerSub.includes("activa")) {
+    return "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/Motor%20Scooter.png";
+  }
+  if (lowerSub.includes("gear") || lowerSub.includes("bicycle") || lowerSub.includes("pedal bike")) {
+    return "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/Bicycle.png";
+  }
+  if (lowerSub.includes("bike") || lowerSub.includes("motorcycle") || lowerSub.includes("enfield")) {
+    return "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/Motorcycle.png";
+  }
+  if (lowerSub.includes("speed boat")) {
+    return "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/Speedboat.png";
+  }
+  if (lowerSub.includes("kayak") || lowerSub.includes("canoe")) {
+    return "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/Canoe.png";
+  }
+  if (lowerSub.includes("fishing")) {
+    return "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Activities/Fishing%20Pole.png";
+  }
+  if (lowerSub.includes("cruise")) {
+    return "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/Passenger%20Ship.png";
+  }
+  if (lowerSub.includes("sunset")) {
+    return "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/Sunset.png";
+  }
+  if (lowerSub.includes("boat") || lowerSub.includes("ferry")) {
+    return "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/Sailboat.png";
+  }
+  if (lowerSub.includes("car") || lowerSub.includes("wash") || lowerSub.includes("detail") || lowerSub.includes("polishing")) {
+    return "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/Automobile.png";
+  }
+
+  // 5. Electronics & Gadgets
+  if (lowerSub.includes("sim") || lowerSub.includes("esim")) {
+    return "https://firebasestorage.googleapis.com/v0/b/oandd-116b5.firebasestorage.app/o/subcategories%2F1795417245104_dual.png?alt=media&token=0c5a6413-3370-40eb-9d2d-498c5cebd69a";
+  }
+  if (lowerSub.includes("mobiles") || lowerSub.includes("mobile") || lowerSub.includes("phone")) {
+    return "https://firebasestorage.googleapis.com/v0/b/oandd-116b5.firebasestorage.app/o/subcategories%2F1795417333078_user-interface.png?alt=media&token=622ec263-8894-4758-a8d5-906d7dc2ba6a";
+  }
+  if (lowerSub.includes("laptop") || lowerSub.includes("tablet")) {
+    return "https://firebasestorage.googleapis.com/v0/b/oandd-116b5.firebasestorage.app/o/subcategories%2F1795417386059_laptop.png?alt=media&token=dcbca790-2a06-4013-817d-b276551fb7f8";
+  }
+  if (lowerSub.includes("work accessories") || lowerSub.includes("accessories")) {
+    return "https://firebasestorage.googleapis.com/v0/b/oandd-116b5.firebasestorage.app/o/subcategories%2F1795417705609_work_accessories_icon.png?alt=media&token=90ae1c93-9b1c-4a33-9b55-d1b7cafd3afc";
+  }
+  if (lowerSub.includes("smartwatch") || lowerSub.includes("watch")) {
+    return "https://firebasestorage.googleapis.com/v0/b/oandd-116b5.firebasestorage.app/o/subcategories%2F1795417776222_smartwatch.png?alt=media&token=e703a3e4-d629-4b1d-8d5f-ecf7ade45fcb";
+  }
+  if (lowerSub.includes("data recovery") || lowerSub.includes("backup")) {
+    return "https://firebasestorage.googleapis.com/v0/b/oandd-116b5.firebasestorage.app/o/subcategories%2F1795417870251_data-recovery.png?alt=media&token=c11c380f-c375-4e93-86f2-2ddaa7567d95";
+  }
+  if (lowerSub.includes("party speakers") || lowerSub.includes("karaoke")) {
+    return "https://firebasestorage.googleapis.com/v0/b/oandd-116b5.firebasestorage.app/o/subcategories%2F1795417909517_party.png?alt=media&token=46f0b71b-4fc8-4b24-a3b2-0ed3031931a1";
+  }
+  if (lowerSub.includes("solar charger") || lowerSub.includes("eco-gadget")) {
+    return "https://firebasestorage.googleapis.com/v0/b/oandd-116b5.firebasestorage.app/o/subcategories%2F1795418106881_charger.png?alt=media&token=295a0c2f-6426-4d48-8415-c74c36b2a71b";
+  }
+
+  // 6. Shopping & Retail
+  if (lowerSub.includes("mall") || lowerSub.includes("center")) {
+    return "https://firebasestorage.googleapis.com/v0/b/oandd-116b5.firebasestorage.app/o/subcategories%2F1795422494192_shopping-center.png?alt=media&token=6fade02a-7a9a-43d7-8ab5-3ab4fcdc7902";
+  }
+  if (lowerSub.includes("book")) {
+    return "https://firebasestorage.googleapis.com/v0/b/oandd-116b5.firebasestorage.app/o/subcategories%2F1795422526306_book-shop.png?alt=media&token=3ed76504-f975-4776-9f52-9ca136add1f5";
+  }
+  if (lowerSub.includes("antique")) {
+    return "https://firebasestorage.googleapis.com/v0/b/oandd-116b5.firebasestorage.app/o/subcategories%2F1795422557516_antique.png?alt=media&token=cbb4cbe7-7ba0-430e-87fb-7ef46417fd50";
+  }
+  if (lowerSub.includes("gallery") || lowerSub.includes("art")) {
+    return "https://firebasestorage.googleapis.com/v0/b/oandd-116b5.firebasestorage.app/o/subcategories%2F1795422738872_gallery.png?alt=media&token=5e8e852c-24ab-4bd1-a4e9-b8a84b68f956";
+  }
+  if (lowerSub.includes("jewel") || lowerSub.includes("gold") || lowerSub.includes("silver")) {
+    return "https://firebasestorage.googleapis.com/v0/b/oandd-116b5.firebasestorage.app/o/subcategories%2F1795422776124_jewellery.png?alt=media&token=bce08f12-464f-42c3-b9f5-3588a752af57";
+  }
+  if (lowerSub.includes("shoe") || lowerSub.includes("footwear")) {
+    return "https://firebasestorage.googleapis.com/v0/b/oandd-116b5.firebasestorage.app/o/subcategories%2F1795422849913_shoes.png?alt=media&token=ca5e4fac-cc5d-4fe1-b600-86d8a756c35a";
+  }
+
+  // 7. Entertainment & Adventure
+  if (lowerSub.includes("scuba") || lowerSub.includes("ocean") || lowerSub.includes("diving")) {
+    return "https://firebasestorage.googleapis.com/v0/b/oandd-116b5.firebasestorage.app/o/subcategories%2F1795421827963_ocean.png?alt=media&token=66309346-a0ce-40d7-9f1d-2e39301e7280";
+  }
+  if (lowerSub.includes("turf") || lowerSub.includes("sport") || lowerSub.includes("basketball")) {
+    return "https://firebasestorage.googleapis.com/v0/b/oandd-116b5.firebasestorage.app/o/subcategories%2F1795421934368_basketball.png?alt=media&token=ddff08a7-d794-42f7-9f65-d9851b2e2640";
+  }
+  if (lowerSub.includes("game") || lowerSub.includes("gaming") || lowerSub.includes("arcade")) {
+    return "https://firebasestorage.googleapis.com/v0/b/oandd-116b5.firebasestorage.app/o/subcategories%2F1795421995205_game.png?alt=media&token=4027ea6e-e686-4a95-85df-1f406b1d1180";
+  }
+  if (lowerSub.includes("theatre") || lowerSub.includes("movie") || lowerSub.includes("cinema")) {
+    return "https://firebasestorage.googleapis.com/v0/b/oandd-116b5.firebasestorage.app/o/subcategories%2F1795422090916_watching-a-movie.png?alt=media&token=6954a404-d47d-476a-8ff3-d48cfc7e0966";
+  }
+  if (lowerSub.includes("bodyboard")) {
+    return "https://firebasestorage.googleapis.com/v0/b/oandd-116b5.firebasestorage.app/o/subcategories%2F1795422242901_bodyboard.png?alt=media&token=40e16232-7afa-4d55-86c4-b8708de20077";
+  }
+  if (lowerSub.includes("surf")) {
+    return "https://firebasestorage.googleapis.com/v0/b/oandd-116b5.firebasestorage.app/o/subcategories%2F1795422278757_surfing.png?alt=media&token=9c8dd573-ca04-47fc-83c9-37a26443ed10";
+  }
+  if (lowerSub.includes("theme park") || lowerSub.includes("amusement")) {
+    return "https://firebasestorage.googleapis.com/v0/b/oandd-116b5.firebasestorage.app/o/subcategories%2F1795494023074_theme-park.png?alt=media&token=f97545ad-8d6f-410a-9cfc-d496ea5b3ce3";
+  }
+
+  // 8. Stays & Accommodation
+  if (lowerSub.includes("hotel")) {
+    return "https://firebasestorage.googleapis.com/v0/b/oandd-116b5.firebasestorage.app/o/subcategories%2F1795418240062_hotel.png?alt=media&token=ab4ee979-cbbe-4af0-a8da-04e211900fe3";
+  }
+  if (lowerSub.includes("resort")) {
+    return "https://firebasestorage.googleapis.com/v0/b/oandd-116b5.firebasestorage.app/o/subcategories%2F1795504665956_resort%20(1).png?alt=media&token=9ca23da9-86ff-4fc7-a28f-f88ddac697ba";
+  }
+  if (lowerSub.includes("motel")) {
+    return "https://firebasestorage.googleapis.com/v0/b/oandd-116b5.firebasestorage.app/o/subcategories%2F1795418351860_motel.png?alt=media&token=1ce36e93-8f3c-40a8-bbc6-31d6e91ee6c2";
+  }
+  if (lowerSub.includes("villa") || lowerSub.includes("building")) {
+    return "https://firebasestorage.googleapis.com/v0/b/oandd-116b5.firebasestorage.app/o/subcategories%2F1795418394732_building.png?alt=media&token=bbd8275c-ef59-4fee-9bff-933233027760";
+  }
+  if (lowerSub.includes("homestay")) {
+    return "https://firebasestorage.googleapis.com/v0/b/oandd-116b5.firebasestorage.app/o/subcategories%2F1795418437470_homestay.png?alt=media&token=026b2128-c1a3-46d6-820f-18f9e64c0b44";
+  }
+  if (lowerSub.includes("guesthouse")) {
+    return "https://firebasestorage.googleapis.com/v0/b/oandd-116b5.firebasestorage.app/o/subcategories%2F1795421704598_guesthouse.png?alt=media&token=4ea29fe2-f884-4194-a9f9-b347d156396c";
+  }
+  if (lowerSub.includes("apartment")) {
+    return "https://firebasestorage.googleapis.com/v0/b/oandd-116b5.firebasestorage.app/o/subcategories%2F1795421748194_apartment.png?alt=media&token=1aa17462-1cbf-413f-92e2-2e53a24f9933";
+  }
+
+  // Fallback to Sparkles
+  return "https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Sparkles.png";
+}
+
 export const MOCK_BUSINESSES: Business[] = [
   {
-    id: "biz-bloomglow",
-    name: "Bloom & Glow Unisex Salon",
-    logoUrl: "https://images.unsplash.com/photo-1560066984-138dadb4c035?w=200&auto=format&fit=crop&q=80",
+    id: "biz-spice-garden",
+    name: "Spice Garden Bistro",
+    logoUrl: "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=800&q=80",
     rating: 4.8,
-    reviewsCount: "254",
-    offersCount: 5,
-    address: "18, Mission Street, White Town, Puducherry – 605001",
-    phone: "+91 94422 18899",
-    gallery: [
-      "https://images.unsplash.com/photo-1521590832167-7bcbfaa6381f?w=800&auto=format&fit=crop&q=80",
-      "https://images.unsplash.com/photo-1560066984-138dadb4c035?w=800&auto=format&fit=crop&q=80",
-      "https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?w=800&auto=format&fit=crop&q=80"
-    ],
-    about: "Premier unisex luxury salon and wellness spa in White Town. Specializing in hair transformations, organic facials, bridal packages, and therapeutic hair spa.",
-    hasVoucher: true,
-    vouchers: [
-      {
-        id: "vouch-bg-1",
-        title: "Flat 20% OFF Voucher on Any Salon Service",
-        discount: "20% OFF",
-        code: "BLOOM20",
-        expiry: "30 December 2026"
-      },
-      {
-        id: "vouch-bg-2",
-        title: "Free Hair Spa with Keratin Treatment",
-        discount: "FREE SPA",
-        code: "BLOOMSPA",
-        expiry: "15 November 2026"
-      }
-    ],
-    comments: [
-      { username: "Ananya S.", rating: 5, text: "Loved the L'Oreal Hair Spa! Scalp massage was heavenly and hair feels like silk.", date: "24 September 2026" },
-      { username: "Karthik R.", rating: 5, text: "Best haircut in White Town. Clean, professional and super courteous staff.", date: "18 September 2026" },
-      { username: "Sneha P.", rating: 4, text: "Great organic facial. Very relaxing ambiance with calming music.", date: "12 September 2026" }
-    ]
-  },
-  {
-    id: "biz-pizzahut",
-    name: "Pizza Hut",
-    logoUrl: "https://images.unsplash.com/photo-1590947132387-155cc02f3212?w=150&auto=format&fit=crop&q=60",
-    rating: 4.5,
-    reviewsCount: "1.2K",
-    offersCount: 4,
-    address: "MG Road, Pondicherry",
-    phone: "+91 98765 43210",
-    gallery: [
-      "https://images.unsplash.com/photo-1513104890138-7c749659a591?w=800&auto=format&fit=crop&q=80",
-      "https://images.unsplash.com/photo-1590947132387-155cc02f3212?w=800&auto=format&fit=crop&q=80",
-      "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=800&auto=format&fit=crop&q=80"
-    ],
-    about: "Pizza Hut is an American multinational restaurant chain and international franchise founded in 1958. Known for its Italian-American cuisine menu, including signature pan pizzas.",
-    hasVoucher: false,
-    comments: [
-      { username: "Ramesh K.", rating: 5, text: "Excellent taste and very fast service! Highly recommended.", date: "15 July 2026" },
-      { username: "Priya M.", rating: 4, text: "Great discounts on weekday combos.", date: "10 July 2026" }
-    ]
-  },
-  {
-    id: "biz-burgerhut",
-    name: "Burger Hut",
-    logoUrl: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=150&auto=format&fit=crop&q=60",
-    rating: 4.2,
-    reviewsCount: "820",
+    reviewsCount: "230+ reviews",
     offersCount: 3,
-    address: "MG Road, Pondicherry",
+    address: "42, Heritage Town, MG Road, Puducherry - 605001",
     phone: "+91 94432 10987",
     gallery: [
-      "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=800&auto=format&fit=crop&q=80",
-      "https://images.unsplash.com/photo-1550547660-d9450f859349?w=800&auto=format&fit=crop&q=80"
+      "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=800&q=80",
+      "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=800&q=80"
     ],
-    about: "Gourmet burgers made with fresh, hand-pressed patties, fresh farm lettuce, and our house-secret spicy burger sauces.",
+    about: "Authentic Chettinad feasts, coastal seafood platters, woodfired pizzas, and artisan French pastries in the heart of Heritage Town.",
+    category: "Food",
     hasVoucher: true,
-    vouchers: [
-      {
-        id: "vouch-bh-1",
-        title: "Burger Hut Gift Voucher",
-        discount: "50% OFF",
-        code: "BHVOUCH50",
-        expiry: "10 July 2026"
-      }
-    ],
-    subscriptions: [
-      {
-        id: "sub-bh-1",
-        name: "Weekly Burger Pass",
-        price: 299,
-        features: ["1 Burger free every week", "Free delivery on all orders", "Extra 10% off on premium meals"]
-      },
-      {
-        id: "sub-bh-2",
-        name: "Monthly Feast Pass",
-        price: 999,
-        features: ["5 Burgers free every month", "Unlimited free delivery", "2 Free beverages per order", "Priority counter pick-up"]
-      }
-    ],
     comments: [
-      { username: "Arun T.", rating: 4, text: "The peri-peri chicken burger is exceptional. Loved the voucher deal!", date: "16 July 2026" }
+      { username: "Karthik R.", rating: 5, text: "Best prawn masala and biryani in Pondy! Highly recommended.", date: "2 days ago" },
+      { username: "Sophie L.", rating: 5, text: "Loved the French garden ambiance and fresh seafood.", date: "1 week ago" }
     ]
   },
   {
-    id: "biz-mcd",
-    name: "McDonald's",
-    logoUrl: "https://images.unsplash.com/photo-1619860860774-1e2e17343432?w=150&auto=format&fit=crop&q=60",
-    rating: 4.4,
-    reviewsCount: "2.3K",
+    id: "biz-bayfront-lounge",
+    name: "Bayfront Lounge & Rooftop Bar",
+    logoUrl: "https://images.unsplash.com/photo-1514933651103-005eec06c04b?auto=format&fit=crop&w=800&q=80",
+    rating: 4.9,
+    reviewsCount: "310+ reviews",
     offersCount: 2,
-    address: "Mission Street, Pondicherry",
-    phone: "+91 91234 56789",
+    address: "3, Labourdonnais Street, White Town, Puducherry - 605001",
+    phone: "+91 98401 23456",
     gallery: [
-      "https://images.unsplash.com/photo-1619860860774-1e2e17343432?w=800&auto=format&fit=crop&q=80"
+      "https://images.unsplash.com/photo-1514933651103-005eec06c04b?auto=format&fit=crop&w=800&q=80"
     ],
-    about: "The world's leading global foodservice retailer with over 38,000 locations serving local-adapted burgers, fries, and shakes.",
+    about: "Sea-facing rooftop lounge featuring craft mocktails, live indie acoustics, weekend DJ nights, and tapas platters.",
+    category: "Night Life",
     hasVoucher: true,
-    vouchers: [
-      {
-        id: "vouch-mcd-1",
-        title: "McDonald's Value Voucher",
-        discount: "30% OFF",
-        code: "MCDVALUE30",
-        expiry: "20 July 2026"
-      }
-    ],
     comments: [
-      { username: "Sunil G.", rating: 5, text: "Always hot and crispy fries. Happy with the vouchers.", date: "12 July 2026" }
+      { username: "Rahul V.", rating: 5, text: "Unmatched sea breeze and sunset views. Great tapas!", date: "Yesterday" }
     ]
   },
   {
-    id: "biz-kfc",
-    name: "KFC",
-    logoUrl: "https://images.unsplash.com/photo-1513639776629-7b61b0ac5987?w=150&auto=format&fit=crop&q=60",
-    rating: 4.3,
-    reviewsCount: "1.6K",
+    id: "biz-bloom-glow",
+    name: "Bloom & Glow Unisex Salon",
+    logoUrl: "https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=800&q=80",
+    rating: 4.9,
+    reviewsCount: "180+ reviews",
     offersCount: 2,
-    address: "Ecr Road, Pondicherry",
-    phone: "+91 92345 67890",
+    address: "18, Mission Street, White Town, Puducherry - 605001",
+    phone: "+91 97890 12345",
     gallery: [
-      "https://images.unsplash.com/photo-1513639776629-7b61b0ac5987?w=800&auto=format&fit=crop&q=80"
+      "https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=800&q=80"
     ],
-    about: "Kentucky Fried Chicken, specialized in original recipe pressure-fried chicken pieces seasoned with 11 herbs and spices.",
-    hasVoucher: false,
-    comments: [
-      { username: "Monica R.", rating: 4, text: "Tasty fried chicken, quick service at this store.", date: "05 July 2026" }
-    ]
-  },
-  {
-    id: "biz-oceanspray",
-    name: "Ocean Spray",
-    logoUrl: "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=150&auto=format&fit=crop&q=60",
-    rating: 4.6,
-    reviewsCount: "940",
-    offersCount: 1,
-    address: "ECR Highway, Pondicherry",
-    phone: "+91 413 2650000",
-    gallery: [
-      "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=800&auto=format&fit=crop&q=80"
-    ],
-    about: "A luxury resort in Pondicherry featuring standard fine-dining, pool-side cuisines, spa retreats, and family vacation packages.",
+    about: "Premium hair styling, organic skincare therapies, bridal makeovers, and grooming services.",
+    category: "Beauty Parlour & Saloon",
     hasVoucher: true,
-    vouchers: [
-      {
-        id: "vouch-os-1",
-        title: "Luxury Dining Voucher",
-        discount: "20% OFF",
-        code: "OCEAN20",
-        expiry: "15 August 2026"
-      }
-    ],
     comments: [
-      { username: "Aditya V.", rating: 5, text: "Incredible couple spa. Highly relaxing ambience.", date: "18 June 2026" }
+      { username: "Priyanka M.", rating: 5, text: "Amazing hair spa and organic facial. Very professional staff.", date: "3 days ago" }
     ]
   },
   {
-    id: "biz-chocroom",
-    name: "The Chocolate Room",
-    logoUrl: "https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=150&auto=format&fit=crop&q=60",
-    rating: 4.3,
-    reviewsCount: "310",
-    offersCount: 1,
-    address: "White Town, Pondicherry",
-    phone: "+91 413 2225432",
+    id: "biz-serene-lotus",
+    name: "Serene Lotus Ayurvedic Spa",
+    logoUrl: "https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=800&q=80",
+    rating: 4.9,
+    reviewsCount: "145+ reviews",
+    offersCount: 2,
+    address: "27, Suffren Street, White Town, Puducherry - 605001",
+    phone: "+91 99401 56789",
     gallery: [
-      "https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=800&auto=format&fit=crop&q=80",
-      "https://images.unsplash.com/photo-1488477181946-6428a0291777?w=800&auto=format&fit=crop&q=80"
+      "https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=800&q=80"
     ],
-    about: "Indulge in our exquisite collection of hot chocolates, chocolate fondues, waffle cones, and handcrafted custom cakes.",
-    hasVoucher: false,
-    comments: [
-      { username: "Nisha R.", rating: 5, text: "Loved the Belgian sizzling brownie! Amazing atmosphere.", date: "17 July 2026" },
-      { username: "Rahul D.", rating: 4, text: "Slightly crowded on weekends but totally worth the wait.", date: "14 July 2026" }
-    ]
-  },
-  {
-    id: "biz-lecafe",
-    name: "Le Café",
-    logoUrl: "https://images.unsplash.com/photo-1554118811-1e0d58224f24?w=150&auto=format&fit=crop&q=60",
-    rating: 4.5,
-    reviewsCount: "1.8K",
-    offersCount: 1,
-    address: "Goubert Avenue, Beach Road, Pondicherry",
-    phone: "+91 413 2336531",
-    gallery: [
-      "https://images.unsplash.com/photo-1554118811-1e0d58224f24?w=800&auto=format&fit=crop&q=80"
-    ],
-    about: "Open 24 hours right next to the sea, serving authentic French pastries, fresh baguettes, and organic filter coffees.",
-    hasVoucher: false,
-    comments: [
-      { username: "Vikram S.", rating: 5, text: "Drinking hot coffee with a view of the sunrise is unmatched.", date: "12 July 2026" }
-    ]
-  },
-  {
-    id: "biz-zara",
-    name: "ZARA",
-    logoUrl: "https://images.unsplash.com/photo-1489987707025-afc232f7ea0f?w=150&auto=format&fit=crop&q=60",
-    rating: 4.4,
-    reviewsCount: "920",
-    offersCount: 1,
-    address: "Providence Mall, Pondicherry",
-    phone: "+91 95000 12345",
-    gallery: [
-      "https://images.unsplash.com/photo-1489987707025-afc232f7ea0f?w=800&auto=format&fit=crop&q=80"
-    ],
-    about: "ZARA offers the latest fashion trends for women, men, and kids, with seasonal clearance sales and fresh weekly collection drops.",
+    about: "Traditional Kerala Ayurvedic therapies, Panchakarma rejuvenation, hot stone massages, and couple wellness packages.",
+    category: "Spa Massage Center",
     hasVoucher: true,
-    vouchers: [
-      {
-        id: "vouch-zara-1",
-        title: "ZARA Shopping Voucher",
-        discount: "15% OFF",
-        code: "ZARAOFF15",
-        expiry: "30 August 2026"
-      }
-    ],
     comments: [
-      { username: "Shalini P.", rating: 5, text: "Excellent collection of summer wear. Got a great 30% off offer!", date: "18 July 2026" }
+      { username: "David W.", rating: 5, text: "The Abhyanga massage melted all travel fatigue away. Pure bliss.", date: "4 days ago" }
     ]
   },
   {
-    id: "biz-goldsgym",
-    name: "Gold's Gym",
-    logoUrl: "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=150&auto=format&fit=crop&q=60",
-    rating: 4.6,
-    reviewsCount: "540",
-    offersCount: 1,
-    address: "Kamraj Salai, Pondicherry",
-    phone: "+91 96000 67890",
+    id: "biz-silk-thread",
+    name: "The Silk Thread Boutique",
+    logoUrl: "https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=800&q=80",
+    rating: 4.8,
+    reviewsCount: "120+ reviews",
+    offersCount: 2,
+    address: "15, Romain Rolland Street, White Town, Puducherry - 605001",
+    phone: "+91 93600 64374",
     gallery: [
-      "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=800&auto=format&fit=crop&q=80"
+      "https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=800&q=80"
     ],
-    about: "The gold standard of fitness. Gold's Gym features state-of-the-art strength training, cardio, zumba, crossfit, and certified personal trainers.",
+    about: "Handcrafted ethnic wear, pure silk sarees, sustainable linen garments, and customized designer tailoring.",
+    category: "Shopping",
     hasVoucher: true,
-    vouchers: [
-      {
-        id: "vouch-gym-1",
-        title: "Gym Membership Voucher",
-        discount: "20% OFF",
-        code: "GOLDSGYM20",
-        expiry: "31 October 2026"
-      }
-    ],
     comments: [
-      { username: "Harish V.", rating: 4, text: "Spacious gym with premium amenities. The 1-month trial voucher is super.", date: "09 July 2026" }
+      { username: "Meenakshi S.", rating: 5, text: "Exquisite collection of handwoven sarees at reasonable prices.", date: "5 days ago" }
     ]
   },
   {
-    id: "biz-nirvana",
-    name: "Nirvana Spa & Salon",
-    logoUrl: "https://images.unsplash.com/photo-1540555700478-4be289fbecef?w=150&auto=format&fit=crop&q=60",
-    rating: 4.7,
-    reviewsCount: "680",
-    offersCount: 1,
-    address: "Heritage Town, Pondicherry",
-    phone: "+91 99887 76655",
+    id: "biz-sparkle-auto",
+    name: "Sparkle Auto Detailing & Car Care",
+    logoUrl: "https://images.unsplash.com/photo-1520340356584-f9917d1eea6f?auto=format&fit=crop&w=800&q=80",
+    rating: 4.8,
+    reviewsCount: "95+ reviews",
+    offersCount: 2,
+    address: "64, Villianur Main Road, Puducherry - 605009",
+    phone: "+91 98940 33445",
     gallery: [
-      "https://images.unsplash.com/photo-1540555700478-4be289fbecef?w=800&auto=format&fit=crop&q=80"
+      "https://images.unsplash.com/photo-1520340356584-f9917d1eea6f?auto=format&fit=crop&w=800&q=80"
     ],
-    about: "Nirvana is Pondicherry's premier spa and luxury salon, offering aromatherapies, Ayurvedic massage, styling, haircuts, and bridal makeovers.",
+    about: "High-pressure snow foam wash, interior steam sanitization, 9H ceramic coating, and Teflon protection.",
+    category: "Car Wash",
     hasVoucher: true,
-    vouchers: [
-      {
-        id: "vouch-nirv-1",
-        title: "Nirvana Bridal Pass",
-        discount: "50% OFF",
-        code: "NIRVANA50",
-        expiry: "05 September 2026"
-      }
-    ],
     comments: [
-      { username: "Sneha G.", rating: 5, text: "Extremely professional staff. The foot reflexology was magical.", date: "15 July 2026" }
+      { username: "Vijay K.", rating: 5, text: "Brought my car back to showroom shine. Super quick turnaround.", date: "1 week ago" }
+    ]
+  },
+  {
+    id: "biz-neon-arcade",
+    name: "Neon Arcade & Virtual Reality Zone",
+    logoUrl: "https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&w=800&q=80",
+    rating: 4.8,
+    reviewsCount: "210+ reviews",
+    offersCount: 2,
+    address: "55, Bussy Street, Puducherry - 605001",
+    phone: "+91 96290 88776",
+    gallery: [
+      "https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&w=800&q=80"
+    ],
+    about: "State-of-the-art VR gaming simulations, retro arcade games, laser tag arena, and bowling alleys.",
+    category: "Entertainment",
+    hasVoucher: true,
+    comments: [
+      { username: "Arun M.", rating: 5, text: "Crazy fun with friends! VR roller coaster was thrilling.", date: "3 days ago" }
+    ]
+  },
+  {
+    id: "biz-pondy-riders",
+    name: "Pondy Riders Bike & Scooter Rentals",
+    logoUrl: "https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=800&q=80",
+    rating: 4.9,
+    reviewsCount: "340+ reviews",
+    offersCount: 2,
+    address: "12, Rangapillai Street, Puducherry - 605001",
+    phone: "+91 98421 55667",
+    gallery: [
+      "https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=800&q=80"
+    ],
+    about: "Verified Activa 6G, Royal Enfield Classic 350, Himalayan, and Electric scooters with helmets & 24/7 roadside assistance.",
+    category: "Two Wheeler Rental",
+    hasVoucher: true,
+    comments: [
+      { username: "Neha T.", rating: 5, text: "Seamless rental experience, crisp new Activa and hassle-free return.", date: "2 days ago" }
     ]
   }
 ];
-
 export const INITIAL_MOCK_OFFERS: Offer[] = [
   {
-    id: "off-bg-1",
-    title: "L'Oreal Luxury Hair Spa & Deep Conditioning",
-    subTitle: "On beauty parlour saloon",
-    description: "Intensive steam therapy, relaxing scalp massage, hair nourishing masque, and professional blow-dry styling.",
-    businessName: "Bloom & Glow Unisex Salon",
-    businessLogo: "https://images.unsplash.com/photo-1521590832167-7bcbfaa6381f?w=800&auto=format&fit=crop&q=80",
-    discount: "40% OFF",
-    rating: 4.8,
-    reviewsCount: "254",
-    code: "HAIRSPA40",
-    category: "Salon",
-    location: "18, Mission Street, White Town, Puducherry – 605001",
-    isTopOffer: true,
-    isCoupon: true,
-    expiryDate: "2026-12-23",
-    originalPrice: 1499,
-    ouiyaPrice: 899,
-    availabilities: ["Monday - Sunday: 9:00 AM - 9:00 PM"],
-    aboutOffer: "Intensive steam therapy, relaxing scalp massage, hair nourishing masque, and professional blow-dry styling.",
-    offerPeriod: "Valid until 23rd Dec 2026",
-    applicableOn: "In-store and Dine-in appointments only.",
-    termsAndConditions: [
-      "Prior appointment recommended for weekends.",
-      "Cannot be clubbed with other promotional coupons.",
-      "Valid exclusively at White Town branch."
-    ],
-    shopId: "biz-bloomglow"
-  },
-  {
-    id: "off-bg-2",
-    title: "Brightening Herbal Facial & De-Tan Therapy",
-    subTitle: "On beauty parlour saloon",
-    description: "Deep pore cleansing, organic fruit pack exfoliation, antioxidant serum infusion, and face massage.",
-    businessName: "Bloom & Glow Unisex Salon",
-    businessLogo: "https://images.unsplash.com/photo-1570172619644-dfd03ed5d881?w=800&auto=format&fit=crop&q=80",
-    discount: "38% OFF",
-    rating: 4.9,
-    reviewsCount: "180",
-    code: "FACIAL38",
-    category: "Salon",
-    location: "18, Mission Street, White Town, Puducherry – 605001",
-    isTopOffer: true,
-    isCoupon: true,
-    expiryDate: "2026-12-23",
-    originalPrice: 1200,
-    ouiyaPrice: 749,
-    availabilities: ["Monday - Sunday: 9:00 AM - 9:00 PM"],
-    aboutOffer: "Deep pore cleansing, organic fruit pack exfoliation, antioxidant serum infusion, and face massage.",
-    offerPeriod: "Valid until 23rd Dec 2026",
-    applicableOn: "In-store appointments.",
-    termsAndConditions: ["Valid on all skin types."],
-    shopId: "biz-bloomglow"
-  },
-  {
-    id: "off-bg-3",
-    title: "Men's Executive Haircut & Beard Grooming",
-    subTitle: "On beauty parlour saloon",
-    description: "Precision clipper haircut, beard shaping with hot towel steam, and scalp rejuvenation massage.",
-    businessName: "Bloom & Glow Unisex Salon",
-    businessLogo: "https://images.unsplash.com/photo-1503951914875-452162b0f3f1?w=800&auto=format&fit=crop&q=80",
-    discount: "37% OFF",
-    rating: 4.7,
-    reviewsCount: "142",
-    code: "MEN37",
-    category: "Salon",
-    location: "18, Mission Street, White Town, Puducherry – 605001",
-    isTopOffer: false,
-    isCoupon: true,
-    expiryDate: "2026-12-23",
-    originalPrice: 550,
-    ouiyaPrice: 349,
-    availabilities: ["Monday - Sunday: 9:00 AM - 9:00 PM"],
-    aboutOffer: "Precision clipper haircut, beard shaping with hot towel steam, and scalp rejuvenation massage.",
-    offerPeriod: "Valid until 23rd Dec 2026",
-    applicableOn: "In-store service.",
-    termsAndConditions: ["No prior appointment needed on weekdays."],
-    shopId: "biz-bloomglow"
-  },
-  {
-    id: "off-bg-4",
-    title: "Premium Pedicure & Manicure Deluxe",
-    subTitle: "On beauty parlour saloon",
-    description: "Dead sea salt scrub, cuticle therapy, callus removal, nourishing cream massage, and gel polish finish.",
-    businessName: "Bloom & Glow Unisex Salon",
-    businessLogo: "https://images.unsplash.com/photo-1519014816548-bf785179c24c?w=800&auto=format&fit=crop&q=80",
-    discount: "40% OFF",
-    rating: 4.8,
-    reviewsCount: "98",
-    code: "NAILS40",
-    category: "Salon",
-    location: "18, Mission Street, White Town, Puducherry – 605001",
-    isTopOffer: false,
-    isCoupon: true,
-    expiryDate: "2026-12-23",
-    originalPrice: 999,
-    ouiyaPrice: 599,
-    availabilities: ["Monday - Sunday: 9:00 AM - 9:00 PM"],
-    aboutOffer: "Dead sea salt scrub, cuticle therapy, callus removal, nourishing cream massage, and gel polish finish.",
-    offerPeriod: "Valid until 23rd Dec 2026",
-    applicableOn: "In-store service.",
-    termsAndConditions: ["Includes complimentary beverage."],
-    shopId: "biz-bloomglow"
-  },
-  {
-    id: "off-bg-5",
-    title: "Flat 20% OFF Voucher on Any Salon Service",
-    subTitle: "On beauty parlour saloon",
-    description: "Applicable on any hair, skin, nail or bridal services of minimum billing ₹1000.",
-    businessName: "Bloom & Glow Unisex Salon",
-    businessLogo: "https://images.unsplash.com/photo-1560066984-138dadb4c035?w=800&auto=format&fit=crop&q=80",
-    discount: "Flat 20% OFF",
-    rating: 4.9,
-    reviewsCount: "310",
-    code: "FLAT20",
-    category: "Salon",
-    location: "18, Mission Street, White Town, Puducherry – 605001",
-    isTopOffer: true,
-    isCoupon: true,
-    expiryDate: "2026-12-30",
-    originalPrice: 1000,
-    ouiyaPrice: 800,
-    availabilities: ["Monday - Sunday: 9:00 AM - 9:00 PM"],
-    aboutOffer: "Applicable on any hair, skin, nail or bridal services of minimum billing ₹1000.",
-    offerPeriod: "Valid until 30th Dec 2026",
-    applicableOn: "Valid across all services.",
-    termsAndConditions: ["Minimum billing ₹1000."],
-    shopId: "biz-bloomglow"
-  },
-  {
-    id: "off-1",
-    title: "Double Cheese Pizza",
-    subTitle: "Pizza Hut Special Offer",
-    description: "Indulge in our signature Double Cheese pizza with loaded mozzarella and fresh toppings.",
-    businessName: "Pizza Hut",
-    businessLogo: "https://images.unsplash.com/photo-1590947132387-155cc02f3212?w=150&auto=format&fit=crop&q=60",
-    discount: "34% OFF",
-    rating: 4.5,
-    reviewsCount: "1.2K",
-    code: "PIZZAHUT34",
-    category: "Food",
-    location: "Puducherry",
-    isTopOffer: true,
-    isCoupon: true,
-    expiryDate: "2026-09-30",
-    originalPrice: 1235,
-    ouiyaPrice: 1000,
-    availabilities: ["Monday - Sunday: 11:00 AM - 11:00 PM"],
-    aboutOffer: "Get 34% OFF on Pizza Hut's best-selling Double Cheese Pizzas. Perfect for small gatherings or pizza nights.",
-    offerPeriod: "Valid until 30th Sept 2026",
-    applicableOn: "Dine-in and Takeaway only. Not valid on delivery.",
-    termsAndConditions: [
-      "Cannot be combined with any other offer/promotion.",
-      "Coupon must be presented to the cashier before placing the order.",
-      "Taxes applicable extra as per local rates."
-    ],
-    shopId: "biz-pizzahut"
-  },
-  {
-    id: "off-2",
-    title: "Veggie Supreme Pizza",
-    subTitle: "Fresh Garden Veggies Pizza",
-    description: "A combination of onion, capsicum, mushroom, tomato, baby corn & black olives.",
-    businessName: "Pizza Hut",
-    businessLogo: "https://images.unsplash.com/photo-1513104890138-7c749659a591?w=150&auto=format&fit=crop&q=60",
-    discount: "20% OFF",
-    rating: 4.4,
-    reviewsCount: "430",
-    code: "VEGSUP20",
-    category: "Food",
-    location: "Puducherry",
-    isTopOffer: false,
-    isCoupon: true,
-    expiryDate: "2026-09-30",
-    originalPrice: 250,
-    ouiyaPrice: 200,
-    availabilities: ["Monday - Sunday: 11:00 AM - 11:00 PM"],
-    aboutOffer: "Delicious Veggie Supreme Pan Pizza with premium toppings.",
-    offerPeriod: "Valid until 30th Sept 2026",
-    applicableOn: "Dine-in and Takeaway.",
-    termsAndConditions: ["Valid on Medium and Large sizes only."],
-    shopId: "biz-pizzahut"
-  },
-  {
-    id: "off-3",
-    title: "Crispy Maharaja Burger",
-    subTitle: "Double-decker chicken burger",
-    description: "Double chicken patty with fresh lettuce, onions, jalapeños and spicy Maharaja sauce.",
-    businessName: "Burger Hut",
-    businessLogo: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=150&auto=format&fit=crop&q=60",
-    discount: "34% OFF",
-    rating: 4.2,
-    reviewsCount: "820",
-    code: "BURGER34",
-    category: "Food",
-    location: "Puducherry",
-    isTopOffer: true,
-    isCoupon: true,
-    expiryDate: "2026-09-30",
-    originalPrice: 1235,
-    ouiyaPrice: 1000,
-    availabilities: ["Daily: 12:00 PM - 10:00 PM"],
-    aboutOffer: "Signature Double Burger at Burger Hut. Handcrafted patties with melting cheddar cheese.",
-    offerPeriod: "Valid until 30th Sept 2026",
-    applicableOn: "All orders.",
-    termsAndConditions: ["One coupon valid per billing invoice."],
-    shopId: "biz-burgerhut"
-  },
-  {
-    id: "off-4",
-    title: "Chicken Bucket Combo",
-    subTitle: "10 Pcs Hot & Spicy Chicken",
-    description: "Enjoy a large bucket of crunchy hot & spicy fried chicken with 2 dips and large fries.",
-    businessName: "KFC",
-    businessLogo: "https://images.unsplash.com/photo-1513639776629-7b61b0ac5987?w=150&auto=format&fit=crop&q=60",
-    discount: "25% OFF",
-    rating: 4.3,
-    reviewsCount: "1.6K",
-    code: "KFCOFFER25",
-    category: "Food",
-    location: "Puducherry",
-    isTopOffer: true,
-    isCoupon: false,
-    expiryDate: "2026-08-31",
-    originalPrice: 800,
-    ouiyaPrice: 600,
-    availabilities: ["Daily: 11:00 AM - 11:00 PM"],
-    aboutOffer: "Crunchy fried chicken bucket combo. Authentic 11 herbs and spices recipe.",
-    offerPeriod: "Valid until 31st August 2026",
-    applicableOn: "Takeaway & Dine-in.",
-    termsAndConditions: ["Valid across Pondicherry outlets only."],
-    shopId: "biz-kfc"
-  },
-  {
-    id: "off-5",
-    title: "Premium Couple Spa Retreat",
-    subTitle: "Ocean Spray Wellness Spa",
-    description: "60 mins full body Swedish massage followed by 15 mins steam and jacuzzi bath.",
-    businessName: "Ocean Spray",
-    businessLogo: "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=150&auto=format&fit=crop&q=60",
-    discount: "40% OFF",
-    rating: 4.6,
-    reviewsCount: "940",
-    code: "OSSPA40",
-    category: "Spa Deals",
-    location: "Puducherry",
-    isTopOffer: true,
-    isCoupon: true,
-    expiryDate: "2026-10-31",
-    originalPrice: 5000,
-    ouiyaPrice: 3000,
-    availabilities: ["Monday - Thursday: 9:00 AM - 7:00 PM"],
-    aboutOffer: "Relax your senses with a premium couple massage package at the luxurious Ocean Spray Spa resort.",
-    offerPeriod: "Valid until 31st Oct 2026",
-    applicableOn: "Prior appointment booking required. Subject to slot availability.",
-    termsAndConditions: [
-      "Must book at least 24 hours in advance.",
-      "Cancellation policies apply."
-    ],
-    shopId: "biz-oceanspray"
-  },
-  {
-    id: "off-6",
-    title: "Sizzling Chocolate Brownie",
-    subTitle: "Belgian Fudge Hot Brownie with Vanilla Scoop",
-    description: "Our legendary sizzling brownie drenched in hot liquid chocolate syrup on a hot iron skillet.",
-    businessName: "The Chocolate Room",
-    businessLogo: "https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=150&auto=format&fit=crop&q=60",
-    discount: "40% OFF",
-    rating: 4.3,
-    reviewsCount: "310",
-    code: "CHOCBROWN40",
-    category: "Food",
-    location: "Puducherry",
-    isTopOffer: true,
-    isCoupon: true,
-    expiryDate: "2026-09-30",
-    originalPrice: 300,
-    ouiyaPrice: 180,
-    availabilities: ["Monday - Sunday: 11:00 AM - 10:30 PM"],
-    aboutOffer: "Mouth-watering chocolate brownie on a sizzler plate.",
-    offerPeriod: "Valid until 30th Sept 2026",
-    applicableOn: "Dine-in only.",
-    termsAndConditions: ["Subject to table availability during rush hours."],
-    shopId: "biz-chocroom"
-  },
-  {
-    id: "off-7",
-    title: "French Sunrise Breakfast",
-    subTitle: "Croissant + Baguette + Hot Latte Combo",
-    description: "Start your morning with butter croissants, fresh warm baguettes, jam and a warm latte.",
-    businessName: "Le Café",
-    businessLogo: "https://images.unsplash.com/photo-1554118811-1e0d58224f24?w=150&auto=format&fit=crop&q=60",
-    discount: "30% OFF",
-    rating: 4.5,
-    reviewsCount: "1.8K",
-    code: "SUNRISE30",
-    category: "Food",
-    location: "Puducherry",
-    isTopOffer: true,
-    isCoupon: true,
-    expiryDate: "2026-10-15",
-    originalPrice: 350,
-    ouiyaPrice: 245,
-    availabilities: ["Daily: 6:00 AM - 11:00 AM"],
-    aboutOffer: "Authentic French breakfast overlooking the rock beach waves.",
-    offerPeriod: "Valid until 15th October 2026",
-    applicableOn: "Dine-in only.",
-    termsAndConditions: ["Not valid for home deliveries."],
-    shopId: "biz-lecafe"
-  },
-  {
-    id: "off-8",
-    title: "Flat 30% Off Storewide",
-    subTitle: "Providence Mall Store Coupon",
-    description: "Unlock an extra flat 30% discount on clothing, accessories, jackets and coats.",
-    businessName: "ZARA",
-    businessLogo: "https://images.unsplash.com/photo-1489987707025-afc232f7ea0f?w=150&auto=format&fit=crop&q=60",
-    discount: "30% OFF",
-    rating: 4.4,
-    reviewsCount: "920",
-    code: "ZARASTORE30",
-    category: "Entertainment",
-    location: "Puducherry",
-    isTopOffer: false,
-    isCoupon: true,
-    expiryDate: "2026-08-31",
-    originalPrice: 1000,
-    ouiyaPrice: 700,
-    availabilities: ["Daily: 10:00 AM - 9:30 PM"],
-    aboutOffer: "Exclusive outlet storewide coupon discount card.",
-    offerPeriod: "Valid until 31st August 2026",
-    applicableOn: "Applicable on non-sale clearance items.",
-    termsAndConditions: ["Cannot be combined with mid-season sale tags."],
-    shopId: "biz-zara"
-  },
-  {
-    id: "off-9",
-    title: "1-Month Trial Membership",
-    subTitle: "Full Gym Access & Diet Plan Consultation",
-    description: "Get full access to gym machines, cardio zones, steam rooms and a one-time fitness diet consultation.",
-    businessName: "Gold's Gym",
-    businessLogo: "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=150&auto=format&fit=crop&q=60",
+    id: "off-food-1",
+    title: "Barbeque Prawn Masala Feast #10",
+    subTitle: "Spice Garden Bistro",
+    description: "Get flat 50% discount on Barbeque Prawn Masala Feast at Spice Garden Bistro. Experience top-notch quality and verified service in Puducherry.",
+    businessName: "Spice Garden Bistro",
+    businessLogo: "https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?w=800&q=80",
     discount: "50% OFF",
-    rating: 4.6,
-    reviewsCount: "540",
-    code: "GOLDSFIT50",
-    category: "Health",
-    location: "Puducherry",
-    isTopOffer: true,
-    isCoupon: true,
-    expiryDate: "2026-10-31",
-    originalPrice: 4000,
-    ouiyaPrice: 1999,
-    availabilities: ["Monday - Saturday: 5:00 AM - 10:00 PM", "Sunday: 6:00 AM - 12:00 PM"],
-    aboutOffer: "Experience international standards of fitness with a 1-month trial access membership.",
-    offerPeriod: "Valid until 31st October 2026",
-    applicableOn: "First-time registrations only.",
-    termsAndConditions: ["Requires registration with government ID."],
-    shopId: "biz-goldsgym"
-  },
-  {
-    id: "off-10",
-    title: "Premium Hair Styling & Facial",
-    subTitle: "Nirvana Premium Salon Package",
-    description: "Receive a professional haircut, hair styling spa, beard trim and detan fruit facial combo.",
-    businessName: "Nirvana Spa & Salon",
-    businessLogo: "https://images.unsplash.com/photo-1540555700478-4be289fbecef?w=150&auto=format&fit=crop&q=60",
-    discount: "40% OFF",
-    rating: 4.7,
-    reviewsCount: "680",
-    code: "NIRVANASPA40",
-    category: "Saloon",
-    location: "Puducherry",
-    isTopOffer: true,
-    isCoupon: true,
-    expiryDate: "2026-09-05",
-    originalPrice: 2500,
-    ouiyaPrice: 1500,
-    availabilities: ["Daily: 9:00 AM - 8:30 PM"],
-    aboutOffer: "Makeover package at Nirvana Spa & Salon. Expert styles, premium face treatment.",
-    offerPeriod: "Valid until 5th Sept 2026",
-    applicableOn: "Dine-in/Walk-in salon slots.",
-    termsAndConditions: ["Prior slot booking via phone recommended."],
-    shopId: "biz-nirvana"
-  },
-  {
-    id: "off-11",
-    title: "Pondicherry Heritage Stay",
-    subTitle: "Luxury Heritage Villa",
-    description: "Exclusive heritage villa stay near French Quarter with swimming pool and complimentary breakfast.",
-    businessName: "Pondicherry Heritage Stay",
-    businessLogo: "https://images.unsplash.com/photo-1566073771259-6a8506099945?w=400&auto=format&fit=crop&q=80",
-    discount: "25% OFF",
-    rating: 4.8,
-    reviewsCount: "180",
-    code: "HERITAGE25",
-    category: "Accommodation",
-    subcategory: "villas",
-    location: "Heritage Town, Pondicherry",
-    isTopOffer: true,
-    isCoupon: true,
-    expiryDate: "2026-10-31",
-    originalPrice: 2500,
-    ouiyaPrice: 2000,
-    aboutOffer: "Enjoy luxury heritage villa stay with pool access.",
-    shopId: "biz-heritagestay"
-  },
-  {
-    id: "off-12",
-    title: "Sema sale",
-    subTitle: "Cozy Homestay Room",
-    description: "Cozy homestay room near beach road with modern amenities and warm hospitality.",
-    businessName: "Sema Villa & Homestays",
-    businessLogo: "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?w=400&auto=format&fit=crop&q=80",
-    discount: "10% OFF",
-    rating: 4.6,
-    reviewsCount: "95",
-    code: "SEMA10",
-    category: "Accommodation",
-    subcategory: "homestays",
-    location: "White Town, Pondicherry",
-    isTopOffer: false,
-    isCoupon: true,
-    expiryDate: "2026-10-31",
-    originalPrice: 2500,
-    ouiyaPrice: 2250,
-    aboutOffer: "Budget-friendly cozy homestay in White Town.",
-    shopId: "biz-semastay"
-  },
-  // ── Two Wheeler Rental ──
-  {
-    id: "off-twr-1",
-    title: "Honda Activa 6G Daily City Rental",
-    subTitle: "On two wheeler rental",
-    description: "Well-maintained automatic scooter with complimentary helmet, full tank fuel option, and 24/7 roadside assistance across Pondicherry.",
-    businessName: "Pondy Bike Rentals",
-    businessLogo: "https://images.unsplash.com/photo-1558981403-c5f9899a28bc?w=400&auto=format&fit=crop&q=80",
-    discount: "33% OFF",
-    rating: 4.8,
-    reviewsCount: "320",
-    code: "ACTIVA299",
-    category: "Two Wheeler Rental",
-    subcategory: "Scooters",
-    location: "MG Road, Heritage Town, Puducherry",
-    isTopOffer: true,
-    isCoupon: true,
-    isNewArrival: true,
-    expiryDate: "2026-12-31",
-    originalPrice: 450,
-    ouiyaPrice: 299,
-    aboutOffer: "Unlimited kilometers across Pondy city limits. Valid driving license required.",
-    shopId: "biz-pondybikes"
-  },
-  {
-    id: "off-twr-2",
-    title: "Royal Enfield Classic 350 Weekend Pass",
-    subTitle: "On two wheeler rental",
-    description: "Experience the scenic East Coast Road on a polished Royal Enfield Classic 350 with twin helmets and safety gear included.",
-    businessName: "Pondy Riders Club",
-    businessLogo: "https://images.unsplash.com/photo-1558981806-ec527fa84c39?w=400&auto=format&fit=crop&q=80",
-    discount: "33% OFF",
     rating: 4.9,
-    reviewsCount: "215",
-    code: "ENFIELD799",
-    category: "Two Wheeler Rental",
-    subcategory: "Bikes",
-    location: "Mission Street, White Town, Puducherry",
-    isTopOffer: true,
-    isCoupon: true,
-    expiryDate: "2026-12-31",
-    originalPrice: 1200,
-    ouiyaPrice: 799,
-    aboutOffer: "Cruiser bike rental with zero security deposit on verified ID.",
-    shopId: "biz-pondyriders"
-  },
-  {
-    id: "off-twr-3",
-    title: "Ather 450X Smart EV Scooter Daily Pass",
-    subTitle: "On two wheeler rental",
-    description: "Eco-friendly zero-emission electric scooter with 100km range on single charge and free access to city charging grid.",
-    businessName: "Green Pondy EV Rentals",
-    businessLogo: "https://images.unsplash.com/photo-1568772585407-9361f9bf3a87?w=400&auto=format&fit=crop&q=80",
-    discount: "38% OFF",
-    rating: 4.7,
-    reviewsCount: "140",
-    code: "ATHEREV399",
-    category: "Two Wheeler Rental",
-    subcategory: "Electric Scooters",
-    location: "Goubert Avenue, Beach Road, Puducherry",
-    isTopOffer: false,
-    isCoupon: true,
-    isNewArrival: true,
-    expiryDate: "2026-12-31",
-    originalPrice: 650,
-    ouiyaPrice: 399,
-    aboutOffer: "High-speed electric scooter ideal for French Quarter sightseeing.",
-    shopId: "biz-greenpondy"
-  },
-  // ── Car Wash ──
-  {
-    id: "off-cw-1",
-    title: "Express Car & Bike Spa Foam Wash",
-    subTitle: "On car wash",
-    description: "High-pressure snow foam exterior wash, underbody rinse, tire gloss, dashboard polishing, and vacuuming.",
-    businessName: "Express Auto Spa Pondy",
-    businessLogo: "https://images.unsplash.com/photo-1520340356584-f9917d1eea6f?w=400&auto=format&fit=crop&q=80",
-    discount: "42% OFF",
-    rating: 4.8,
-    reviewsCount: "190",
-    code: "FOAMWASH349",
-    category: "Car Wash",
-    subcategory: "Car Wash",
-    location: "100 Feet Road, Ellaipillaichavady, Puducherry",
+    reviewsCount: "185 reviews",
+    code: "SPICE50",
+    category: "Food",
+    subcategory: "Non-Vegetarian",
+    location: "Heritage Town, Puducherry",
     isTopOffer: true,
     isCoupon: true,
     isNewArrival: true,
-    expiryDate: "2026-12-31",
+    expiryDate: "31/12/2026",
     originalPrice: 600,
-    ouiyaPrice: 349,
-    aboutOffer: "Quick 25-minute express wash with imported biodegradable shampoos.",
-    shopId: "biz-expressautospa"
+    ouiyaPrice: 300,
+    shopId: "biz-spice-garden",
+    aboutOffer: "Includes grilled jumbo prawns in chef special spices, butter naan, and saffron basmati rice.",
+    termsAndConditions: ["Valid until 31/12/2026.", "Show voucher before billing.", "Cannot be clubbed with other offers."]
   },
   {
-    id: "off-cw-2",
-    title: "3M Deep Interior Detailing & Germ Clean",
-    subTitle: "On car wash",
-    description: "Complete interior shampooing, steam sterilization of AC vents, roof upholstery scrub, and leather conditioning.",
-    businessName: "3M Car Care Pondicherry",
-    businessLogo: "https://images.unsplash.com/photo-1607860108855-64acf2078ed9?w=400&auto=format&fit=crop&q=80",
-    discount: "35% OFF",
-    rating: 4.9,
-    reviewsCount: "280",
-    code: "3MDETAIL1299",
-    category: "Car Wash",
-    subcategory: "Detailing",
-    location: "Villupuram Main Road, Puducherry",
-    isTopOffer: true,
-    isCoupon: true,
-    expiryDate: "2026-12-31",
-    originalPrice: 2000,
-    ouiyaPrice: 1299,
-    aboutOffer: "Professional 3M certified interior protection and sanitization.",
-    shopId: "biz-3mcarcare"
-  },
-  {
-    id: "off-cw-3",
-    title: "Superbike Foam Wash & Chain Lube Therapy",
-    subTitle: "On car wash",
-    description: "Detailed motorcycle wash, degreasing of sprockets, Motul high-speed chain lube, and mirror glaze polish.",
-    businessName: "Moto Spa Pondicherry",
-    businessLogo: "https://images.unsplash.com/photo-1558981403-c5f9899a28bc?w=400&auto=format&fit=crop&q=80",
-    discount: "45% OFF",
-    rating: 4.7,
-    reviewsCount: "110",
-    code: "BIKESPA249",
-    category: "Car Wash",
-    subcategory: "Bike Wash",
-    location: "Anna Salai, Puducherry",
-    isTopOffer: false,
-    isCoupon: true,
-    expiryDate: "2026-12-31",
-    originalPrice: 450,
-    ouiyaPrice: 249,
-    aboutOffer: "Specialized gentle pressure wash for all gear bikes & superbikes.",
-    shopId: "biz-motospa"
-  },
-  // ── Mobile Repair ──
-  {
-    id: "off-mr-1",
-    title: "Same-Day Screen Replacement (iPhone & Android)",
-    subTitle: "On mobile repair",
-    description: "OLED and LCD glass replacement with 6 months warranty, free screen protector application, and dust clean.",
-    businessName: "iCare Pondicherry",
-    businessLogo: "https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=400&auto=format&fit=crop&q=80",
-    discount: "33% OFF",
-    rating: 4.8,
-    reviewsCount: "340",
-    code: "SCREEN1199",
-    category: "Mobile Repair",
-    subcategory: "Screen Replacement",
-    location: "Bussy Street, Heritage Town, Puducherry",
-    isTopOffer: true,
-    isCoupon: true,
-    isNewArrival: true,
-    expiryDate: "2026-12-31",
-    originalPrice: 1800,
-    ouiyaPrice: 1199,
-    aboutOffer: "High-grade OEM quality display panels fitted within 45 minutes.",
-    shopId: "biz-icarepondy"
-  },
-  {
-    id: "off-mr-2",
-    title: "Original Battery Replacement + Free Diagnostics",
-    subTitle: "On mobile repair",
-    description: "Restore 100% battery health with genuine high-capacity batteries and complimentary thermal paste overhaul.",
-    businessName: "Quick Mobile Solutions",
-    businessLogo: "https://images.unsplash.com/photo-1591799264318-7e6ef8ddb7ea?w=400&auto=format&fit=crop&q=80",
-    discount: "40% OFF",
-    rating: 4.7,
-    reviewsCount: "175",
-    code: "BATTERY599",
-    category: "Mobile Repair",
-    subcategory: "Battery Replacement",
-    location: "Jawaharlal Nehru Street, Puducherry",
-    isTopOffer: false,
-    isCoupon: true,
-    expiryDate: "2026-12-31",
-    originalPrice: 1000,
-    ouiyaPrice: 599,
-    aboutOffer: "Backed by 180 days unconditional replacement warranty.",
-    shopId: "biz-quickmobiles"
-  },
-  // ── Real Estate ──
-  {
-    id: "off-re-1",
-    title: "French Quarter Heritage Villa Long-Term Lease",
-    subTitle: "On real estate",
-    description: "Colonial arched doorways, private inner courtyard garden, 3 spacious bedrooms, fully furnished heritage villa in White Town.",
-    businessName: "Heritage Town Properties",
-    businessLogo: "https://images.unsplash.com/photo-1564013799919-ab600027ffc6?w=400&auto=format&fit=crop&q=80",
-    discount: "18% OFF",
-    rating: 4.9,
-    reviewsCount: "85",
-    code: "VILLA45K",
-    category: "Real Estate",
-    subcategory: "Villas",
-    location: "Romain Rolland Street, White Town, Puducherry",
-    isTopOffer: true,
-    isCoupon: false,
-    expiryDate: "2026-12-31",
-    originalPrice: 55000,
-    ouiyaPrice: 45000,
-    aboutOffer: "Verified landlord listing with zero brokerage for 1-year commitments.",
-    shopId: "biz-heritagerealty"
-  },
-  {
-    id: "off-re-2",
-    title: "Auroville Coastal Road Residential Plot (2400 sq.ft)",
-    subTitle: "On real estate",
-    description: "Clear DTCP approved gated community residential land with coconut trees, electricity, and 40-foot blacktop road access.",
-    businessName: "Auro Prime Properties",
-    businessLogo: "https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=400&auto=format&fit=crop&q=80",
-    discount: "12% OFF",
-    rating: 4.8,
-    reviewsCount: "60",
-    code: "AUROPLOT24",
-    category: "Real Estate",
-    subcategory: "Plots",
-    location: "ECR, Near Auroville Toll, Puducherry",
-    isTopOffer: false,
-    isCoupon: false,
-    expiryDate: "2026-12-31",
-    originalPrice: 2800000,
-    ouiyaPrice: 2450000,
-    aboutOffer: "Free legal scrutiny report and subsidized stamp duty registration.",
-    shopId: "biz-auroprime"
-  },
-  // ── Boating Service ──
-  {
-    id: "off-bs-1",
-    title: "Chunnambar Speed Boat Thrill Pass to Paradise Beach",
-    subTitle: "On boating service",
-    description: "Adrenaline-pumping 8-seater speedboat round-trip across Chunnambar river backwaters to the secluded Paradise Beach sands.",
-    businessName: "Chunnambar Boat House",
-    businessLogo: "https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=400&auto=format&fit=crop&q=80",
-    discount: "30% OFF",
-    rating: 4.8,
-    reviewsCount: "520",
-    code: "BOAT450",
-    category: "Boating Service",
-    subcategory: "Speed Boat",
-    location: "Nonankuppam, Chunnambar, Puducherry",
-    isTopOffer: true,
-    isCoupon: true,
-    isNewArrival: true,
-    expiryDate: "2026-12-31",
-    originalPrice: 650,
-    ouiyaPrice: 450,
-    aboutOffer: "Certified lifejackets and professional skipper included.",
-    shopId: "biz-chunnambar"
-  },
-  {
-    id: "off-bs-2",
-    title: "Serene Backwater Kayaking & Mangrove Forest Tour",
-    subTitle: "On boating service",
-    description: "Guided 2-hour single/tandem kayak excursion through lush mangrove tunnels with birdwatching and light refreshments.",
-    businessName: "Pondy Kayak Club",
-    businessLogo: "https://images.unsplash.com/photo-1544551763-77ef2d0cfc6c?w=400&auto=format&fit=crop&q=80",
-    discount: "33% OFF",
-    rating: 4.9,
-    reviewsCount: "195",
-    code: "KAYAK599",
-    category: "Boating Service",
-    subcategory: "Kayaking",
-    location: "Arikamedu Backwaters, Puducherry",
-    isTopOffer: true,
-    isCoupon: true,
-    expiryDate: "2026-12-31",
-    originalPrice: 900,
-    ouiyaPrice: 599,
-    aboutOffer: "Suitable for beginners. Morning and sunset batches available.",
-    shopId: "biz-pondykayak"
-  },
-  // ── Night Life ──
-  {
-    id: "off-nl-1",
-    title: "Happy Hours Unlimited Craft Beer & Finger Food Pass",
-    subTitle: "On night life",
-    description: "Chilled craft beers, signature house cocktails, and chef-curated starters at Pondicherry's trendiest pub lounge.",
-    businessName: "Asian House Restro-Bar",
-    businessLogo: "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=400&auto=format&fit=crop&q=80",
-    discount: "35% OFF",
-    rating: 4.8,
-    reviewsCount: "430",
-    code: "CRAFT899",
-    category: "Night Life",
-    subcategory: "Pubs",
-    location: "7, Maraimalai Adigal Salai, Puducherry",
-    isTopOffer: true,
-    isCoupon: true,
-    isNewArrival: true,
-    expiryDate: "2026-12-31",
-    originalPrice: 1400,
-    ouiyaPrice: 899,
-    aboutOffer: "Valid from 5:00 PM to 9:30 PM. Stags and couples welcome.",
-    shopId: "biz-asianhouse"
-  },
-  {
-    id: "off-nl-2",
-    title: "Weekend Rooftop DJ Party & Cocktail Pass",
-    subTitle: "On night life",
-    description: "Entry to top-tier electronic DJ night with two complimentary cocktails and rooftop open-air sea breeze.",
-    businessName: "Toxic Pub Pondy",
-    businessLogo: "https://images.unsplash.com/photo-1566417713940-fe7c737a9ef2?w=400&auto=format&fit=crop&q=80",
-    discount: "36% OFF",
-    rating: 4.7,
-    reviewsCount: "290",
-    code: "DJNIGHT699",
-    category: "Night Life",
-    subcategory: "Clubs",
-    location: "Subbaraya Pillai Street, Puducherry",
-    isTopOffer: false,
-    isCoupon: true,
-    expiryDate: "2026-12-31",
-    originalPrice: 1100,
-    ouiyaPrice: 699,
-    aboutOffer: "Free entry for couples before 8:00 PM.",
-    shopId: "biz-toxicpub"
-  },
-  // ── Spa Massage Center ──
-  {
-    id: "off-sm-1",
-    title: "Ayurvedic Abhyanga Full Body Herbal Massage",
-    subTitle: "On spa massage center",
-    description: "Traditional warm medicated herbal oil full-body therapy followed by steam chamber bath and scalp rejuvenation.",
-    businessName: "Aura Luxury Spa Pondy",
-    businessLogo: "https://images.unsplash.com/photo-1540555700478-4be289fbecef?w=400&auto=format&fit=crop&q=80",
-    discount: "40% OFF",
-    rating: 4.9,
-    reviewsCount: "310",
-    code: "ABHYANGA1299",
-    category: "Spa Massage Center",
-    subcategory: "Ayurvedic Massage",
-    location: "Needarajappaiyar Street, Puducherry",
-    isTopOffer: true,
-    isCoupon: true,
-    expiryDate: "2026-12-31",
-    originalPrice: 2200,
-    ouiyaPrice: 1299,
-    aboutOffer: "Performed by certified Ayurvedic therapists with authentic Kerala oils.",
-    shopId: "biz-auraspa"
-  },
-  {
-    id: "off-sm-2",
-    title: "Swedish Stress Relief Therapy & Lavender Steam",
-    subTitle: "On spa massage center",
-    description: "Gentle rhythmic pressure to release muscular tension, improve circulation, and soothe stress in private tranquil suites.",
-    businessName: "Nirvana Wellness Retreat",
-    businessLogo: "https://images.unsplash.com/photo-1519823551278-64ac92734fb1?w=400&auto=format&fit=crop&q=80",
+    id: "off-food-2",
+    title: "Woodfired French Bistro Pizza Combo",
+    subTitle: "Le Petit Four Puducherry",
+    description: "Enjoy authentic sourdough woodfired pizza with iced french tea and tiramisu.",
+    businessName: "Le Petit Four",
+    businessLogo: "https://images.unsplash.com/photo-1513104890138-7c749659a591?w=800&q=80",
     discount: "40% OFF",
     rating: 4.8,
-    reviewsCount: "220",
-    code: "SWEDISH1499",
-    category: "Spa Massage Center",
-    subcategory: "Full Body Massage",
+    reviewsCount: "140 reviews",
+    code: "PIZZA40",
+    category: "Food",
+    subcategory: "Cafe",
     location: "White Town, Puducherry",
     isTopOffer: true,
     isCoupon: true,
     isNewArrival: true,
-    expiryDate: "2026-12-31",
-    originalPrice: 2500,
-    ouiyaPrice: 1499,
-    aboutOffer: "60-minute therapy with private shower and complimentary green tea.",
-    shopId: "biz-nirvana"
+    expiryDate: "31/12/2026",
+    originalPrice: 750,
+    ouiyaPrice: 450,
+    shopId: "biz-spice-garden",
+    aboutOffer: "Choice of 4-Cheese Margarita or Mediterranean Pesto Chicken with hand-stretched crust.",
+    termsAndConditions: ["Dine-in only.", "Prior reservation recommended on weekends."]
+  },
+  {
+    id: "off-cafe-mocha-2",
+    title: "Belgian Cafe Mocha Delight #2",
+    subTitle: "Spice Garden Bistro",
+    description: "Rich espresso combined with authentic melted Belgian dark chocolate and steamed whole milk.",
+    businessName: "Spice Garden Bistro",
+    businessLogo: "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=800&q=80",
+    discount: "40% OFF",
+    rating: 4.9,
+    reviewsCount: "24 reviews",
+    code: "MOCHA40",
+    category: "Food",
+    subcategory: "Cafe",
+    location: "42, Heritage Town, Puducherry",
+    isTopOffer: true,
+    isCoupon: true,
+    isNewArrival: true,
+    expiryDate: "31/12/2026",
+    originalPrice: 350,
+    ouiyaPrice: 210,
+    shopId: "biz-spice-garden",
+    aboutOffer: "Signature handcrafted Belgian mocha served with roasted coffee beans and dark chocolate drizzle.",
+    termsAndConditions: ["Valid until 31/12/2026.", "Show voucher before billing."]
+  },
+  {
+    id: "off-cafe-coldbrew-8",
+    title: "Cold Brew Espresso Blend #8",
+    subTitle: "Spice Garden Bistro",
+    description: "Slow-steeped 18-hour cold brew single origin Arabica coffee served over crystal ice.",
+    businessName: "Spice Garden Bistro",
+    businessLogo: "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=800&q=80",
+    discount: "10% OFF",
+    rating: 4.3,
+    reviewsCount: "82 reviews",
+    code: "BREW10",
+    category: "Food",
+    subcategory: "Cafe",
+    location: "42, Heritage Town, Puducherry",
+    isTopOffer: true,
+    isCoupon: true,
+    isNewArrival: true,
+    expiryDate: "31/12/2026",
+    originalPrice: 450,
+    ouiyaPrice: 400,
+    shopId: "biz-spice-garden",
+    aboutOffer: "18-hour cold steeped single-estate Arabica brew with smooth chocolate notes.",
+    termsAndConditions: ["Dine-in and takeaway."]
+  },
+  {
+    id: "off-cafe-caramel-6",
+    title: "Handcrafted Caramel Macchiato #6",
+    subTitle: "Spice Garden Bistro",
+    description: "Freshly steamed milk with vanilla-flavored syrup marked with espresso and topped with caramel drizzle.",
+    businessName: "Spice Garden Bistro",
+    businessLogo: "https://images.unsplash.com/photo-1509042239860-f550ce710b93?w=800&q=80",
+    discount: "25% OFF",
+    rating: 4.6,
+    reviewsCount: "61 reviews",
+    code: "CARAMEL25",
+    category: "Food",
+    subcategory: "Cafe",
+    location: "42, Heritage Town, Puducherry",
+    isTopOffer: true,
+    isCoupon: true,
+    isNewArrival: true,
+    expiryDate: "31/12/2026",
+    originalPrice: 500,
+    ouiyaPrice: 370,
+    shopId: "biz-spice-garden",
+    aboutOffer: "Signature handcrafted French espresso layered with Madagascar vanilla and butter caramel.",
+    termsAndConditions: ["Valid all week."]
+  },
+  {
+    id: "off-cafe-caramel-5",
+    title: "Handcrafted Caramel Macchiato #5",
+    subTitle: "Spice Garden Bistro",
+    description: "Freshly brewed espresso poured gently over velvet microfoam with artisanal sea-salt caramel.",
+    businessName: "Spice Garden Bistro",
+    businessLogo: "https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?w=800&q=80",
+    discount: "15% OFF",
+    rating: 4.4,
+    reviewsCount: "51 reviews",
+    code: "MACCHIATO15",
+    category: "Food",
+    subcategory: "Cafe",
+    location: "42, Heritage Town, Puducherry",
+    isTopOffer: false,
+    isCoupon: true,
+    isNewArrival: true,
+    expiryDate: "31/12/2026",
+    originalPrice: 350,
+    ouiyaPrice: 300,
+    shopId: "biz-spice-garden",
+    aboutOffer: "Single shot macchiato with velvety crema and buttery caramel topping.",
+    termsAndConditions: ["Valid until 31/12/2026."]
+  },
+  {
+    id: "off-cafe-coldbrew-special",
+    title: "French Cold Brew Special",
+    subTitle: "Spice Garden Bistro",
+    description: "Chilled French roast coffee infused with chicory and served with a splash of condensed oat milk.",
+    businessName: "Spice Garden Bistro",
+    businessLogo: "https://images.unsplash.com/photo-1461023058943-07fcbe16d735?w=800&q=80",
+    discount: "25% OFF",
+    rating: 4.8,
+    reviewsCount: "47 reviews",
+    code: "FRENCH25",
+    category: "Food",
+    subcategory: "Cafe",
+    location: "42, Heritage Town, Puducherry",
+    isTopOffer: true,
+    isCoupon: true,
+    isNewArrival: true,
+    expiryDate: "31/12/2026",
+    originalPrice: 450,
+    ouiyaPrice: 330,
+    shopId: "biz-spice-garden",
+    aboutOffer: "Signature French Quarter cold brew blend with dark chocolate notes.",
+    termsAndConditions: ["Valid until 31/12/2026."]
+  },
+  {
+    id: "off-cafe-bagel-brew",
+    title: "Frosted Breakfast Bagel & Brew",
+    subTitle: "Spice Garden Bistro",
+    description: "Fresh toasted New York-style bagel with cream cheese paired with house hot drip coffee.",
+    businessName: "Spice Garden Bistro",
+    businessLogo: "https://images.unsplash.com/photo-1509722747041-616f39b57569?w=800&q=80",
+    discount: "30% OFF",
+    rating: 4.7,
+    reviewsCount: "59 reviews",
+    code: "BAGEL30",
+    category: "Food",
+    subcategory: "Cafe",
+    location: "42, Heritage Town, Puducherry",
+    isTopOffer: false,
+    isCoupon: true,
+    isNewArrival: true,
+    expiryDate: "31/12/2026",
+    originalPrice: 300,
+    ouiyaPrice: 210,
+    shopId: "biz-spice-garden",
+    aboutOffer: "Breakfast combo featuring freshly toasted artisan bagel and single-origin coffee.",
+    termsAndConditions: ["Available 7 AM to 12 PM."]
+  },
+  {
+    id: "off-ff-sub-4",
+    title: "Double Decker Gourmet Sub Sandwich #4",
+    subTitle: "Spice Garden Bistro",
+    description: "Toasted 10-inch baguette layered with grilled patties, crisp lettuce, jalapeños, and secret herb mayo.",
+    businessName: "Spice Garden Bistro",
+    businessLogo: "https://images.unsplash.com/photo-1528735602780-2552fd46c7af?w=800&q=80",
+    discount: "50% OFF",
+    rating: 5.0,
+    reviewsCount: "33 reviews",
+    code: "SUB50",
+    category: "Food",
+    subcategory: "Fast Food",
+    location: "42, Heritage Town, Puducherry",
+    isTopOffer: true,
+    isCoupon: true,
+    isNewArrival: true,
+    expiryDate: "31/12/2026",
+    originalPrice: 250,
+    ouiyaPrice: 120,
+    shopId: "biz-spice-garden",
+    aboutOffer: "Signature double-layer toasted submarine sandwich with chef herb dip.",
+    termsAndConditions: ["Dine-in and takeaway."]
+  },
+  {
+    id: "off-ff-burger-box",
+    title: "Cheesy Veg Supreme Burger Box",
+    subTitle: "Spice Garden Bistro",
+    description: "Crispy herb potato patty topped with molten cheddar, peri-peri seasoned fries, and chilled soft beverage.",
+    businessName: "Spice Garden Bistro",
+    businessLogo: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=800&q=80",
+    discount: "30% OFF",
+    rating: 4.6,
+    reviewsCount: "42 reviews",
+    code: "BURGER30",
+    category: "Food",
+    subcategory: "Fast Food",
+    location: "42, Heritage Town, Puducherry",
+    isTopOffer: false,
+    isCoupon: true,
+    isNewArrival: true,
+    expiryDate: "31/12/2026",
+    originalPrice: 200,
+    ouiyaPrice: 140,
+    shopId: "biz-spice-garden",
+    aboutOffer: "Gourmet burger box meal with peri peri fries and dip.",
+    termsAndConditions: ["Valid until 31/12/2026."]
+  },
+  {
+    id: "off-stay-1",
+    title: "Heritage French Villa Couple Stay",
+    subTitle: "Villa Du Cote d'Azur",
+    description: "Luxury 2-night heritage stay in French Quarter with complimentary French breakfast & cycling tour.",
+    businessName: "Villa Du Cote",
+    businessLogo: "https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800&q=80",
+    discount: "35% OFF",
+    rating: 4.9,
+    reviewsCount: "95 reviews",
+    code: "VILLA35",
+    category: "Accommodation",
+    subcategory: "Villas",
+    location: "Romain Rolland St, White Town",
+    isTopOffer: true,
+    isCoupon: true,
+    isNewArrival: true,
+    expiryDate: "31/12/2026",
+    originalPrice: 7999,
+    ouiyaPrice: 5199,
+    shopId: "biz-bayfront-lounge",
+    aboutOffer: "Restored 18th-century French colonial villa featuring antique four-poster beds and courtyards.",
+    termsAndConditions: ["Subject to room availability.", "Check-in: 12 PM, Check-out: 11 AM."]
+  },
+  {
+    id: "off-bike-1",
+    title: "Royal Enfield Classic 350 Rental (24h)",
+    subTitle: "Pondy Riders Rentals",
+    description: "Explore Promenade Beach & Auroville with a well-maintained Royal Enfield Classic 350 with 2 ISI helmets.",
+    businessName: "Pondy Riders",
+    businessLogo: "https://images.unsplash.com/photo-1558981403-c5f9899a28bc?w=800&q=80",
+    discount: "30% OFF",
+    rating: 4.9,
+    reviewsCount: "320 reviews",
+    code: "RIDER30",
+    category: "Two Wheeler Rental",
+    subcategory: "Bikes",
+    location: "Rangapillai St, Puducherry",
+    isTopOffer: true,
+    isCoupon: true,
+    isNewArrival: true,
+    expiryDate: "31/12/2026",
+    originalPrice: 1200,
+    ouiyaPrice: 840,
+    shopId: "biz-pondy-riders",
+    aboutOffer: "Includes unlimited kms within Pondicherry & Auroville, mobile mount & 24/7 breakdown assistance.",
+    termsAndConditions: ["Valid Driving License and original ID proof required.", "Fuel not included."]
+  },
+  {
+    id: "off-spa-1",
+    title: "Traditional Ayurvedic Abhyanga Massage (75 Min)",
+    subTitle: "Serene Lotus Ayurvedic Spa",
+    description: "Full body therapeutic herbal oil massage followed by steam bath & herbal green tea.",
+    businessName: "Serene Lotus Ayurvedic Spa",
+    businessLogo: "https://images.unsplash.com/photo-1540555700478-4be289fbecef?w=800&q=80",
+    discount: "45% OFF",
+    rating: 4.9,
+    reviewsCount: "135 reviews",
+    code: "LOTUS45",
+    category: "Spa Massage Center",
+    subcategory: "Ayurvedic Massage",
+    location: "Suffren St, White Town",
+    isTopOffer: true,
+    isCoupon: true,
+    isNewArrival: true,
+    expiryDate: "31/12/2026",
+    originalPrice: 2800,
+    ouiyaPrice: 1540,
+    shopId: "biz-serene-lotus",
+    aboutOffer: "Performed by certified therapists using cold-pressed medicinal oils imported from Kerala.",
+    termsAndConditions: ["Appointment required 2 hours in advance.", "Shower facilities included."]
+  },
+  {
+    id: "off-salon-1",
+    title: "Ammonia-Free Global Hair Colouring #8",
+    subTitle: "Bloom & Glow Unisex Salon",
+    description: "Professional L'Oreal Inoa ammonia-free global hair color with post-color deep nourishing mask.",
+    businessName: "Bloom & Glow Unisex Salon",
+    businessLogo: "https://images.unsplash.com/photo-1527799820374-dcf8d9d4a388?w=800&q=80",
+    discount: "40% OFF",
+    rating: 4.9,
+    reviewsCount: "80 reviews",
+    code: "BLOO40",
+    category: "Beauty Parlour & Saloon",
+    subcategory: "Hair Colour",
+    location: "Mission St, White Town",
+    isTopOffer: true,
+    isCoupon: true,
+    isNewArrival: true,
+    expiryDate: "31/12/2026",
+    originalPrice: 4850,
+    ouiyaPrice: 2910,
+    shopId: "biz-bloom-glow",
+    aboutOffer: "Zero scalp irritation, 100% grey coverage with high shine protection.",
+    termsAndConditions: ["Valid for all hair lengths up to shoulder.", "Pre-booking required."]
+  },
+  {
+    id: "off-car-1",
+    title: "Full Foam Wash & Ceramic Quick Detailing",
+    subTitle: "Sparkle Auto Detailing & Car Care",
+    description: "Deep PH-neutral snow foam wash, underbody pressure cleaning & hydrophobic paint sealant.",
+    businessName: "Sparkle Auto Detailing",
+    businessLogo: "https://images.unsplash.com/photo-1520340356584-f9917d1eea6f?w=800&q=80",
+    discount: "35% OFF",
+    rating: 4.8,
+    reviewsCount: "110 reviews",
+    code: "SPARK35",
+    category: "Car Wash",
+    subcategory: "Car Wash",
+    location: "Villianur Main Rd, Puducherry",
+    isTopOffer: true,
+    isCoupon: true,
+    isNewArrival: true,
+    expiryDate: "31/12/2026",
+    originalPrice: 999,
+    ouiyaPrice: 649,
+    shopId: "biz-sparkle-auto",
+    aboutOffer: "Complete tire dressing, vacuum interior sanitization & crystal glass cleaning included.",
+    termsAndConditions: ["Valid for Hatchbacks and Sedans (SUVs + ₹150).", "Service takes ~45 mins."]
+  },
+  {
+    id: "off-night-1",
+    title: "Bayfront Rooftop Live Acoustic Tapas Combo",
+    subTitle: "Bayfront Lounge & Rooftop Bar",
+    description: "Enjoy sunset acoustic music with 2 signature mocktails/cocktails & Mediterranean mezze platter.",
+    businessName: "Bayfront Lounge & Rooftop Bar",
+    businessLogo: "https://images.unsplash.com/photo-1514933651103-005eec06c04b?w=800&q=80",
+    discount: "30% OFF",
+    rating: 4.9,
+    reviewsCount: "280 reviews",
+    code: "BAY30",
+    category: "Night Life",
+    subcategory: "Lounges",
+    location: "Labourdonnais St, White Town",
+    isTopOffer: true,
+    isCoupon: true,
+    isNewArrival: true,
+    expiryDate: "31/12/2026",
+    originalPrice: 1500,
+    ouiyaPrice: 1050,
+    shopId: "biz-bayfront-lounge",
+    aboutOffer: "Prime promenade oceanfront view. Perfect for evening dates and group outings.",
+    termsAndConditions: ["Entry allowed for 18+.", "Valid between 5:00 PM and 10:00 PM."]
+  },
+  {
+    id: "off-ent-1",
+    title: "Neon VR Arena 1-Hour Unlimited Pass",
+    subTitle: "Neon Arcade & Virtual Reality Zone",
+    description: "Unlimited 60-minute access to VR motion simulators, beat saber & zombie survival arenas.",
+    businessName: "Neon Arcade",
+    businessLogo: "https://images.unsplash.com/photo-1511512578047-dfb367046420?w=800&q=80",
+    discount: "40% OFF",
+    rating: 4.8,
+    reviewsCount: "190 reviews",
+    code: "NEON40",
+    category: "Entertainment",
+    subcategory: "Gaming",
+    location: "Bussy St, Puducherry",
+    isTopOffer: true,
+    isCoupon: true,
+    isNewArrival: true,
+    expiryDate: "31/12/2026",
+    originalPrice: 1550,
+    ouiyaPrice: 930,
+    shopId: "biz-neon-arcade",
+    aboutOffer: "Includes HTC Vive Pro headsets and 4D motion platforms with 25+ VR titles.",
+    termsAndConditions: ["Suitable for ages 8 and above.", "Show QR code at admission counter."]
+  },
+  {
+    id: "off-boat-1",
+    title: "Chunnambar Sunset Cruise & Speed Boat Pass",
+    subTitle: "Chunnambar Watersports",
+    description: "Scenic backwater boat ride to Paradise Beach with 15-minute high speed boat experience.",
+    businessName: "Chunnambar Watersports",
+    businessLogo: "https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=800&q=80",
+    discount: "25% OFF",
+    rating: 4.8,
+    reviewsCount: "250 reviews",
+    code: "BOAT25",
+    category: "Boating Service",
+    subcategory: "Speed Boat",
+    location: "Nonankuppam, Puducherry",
+    isTopOffer: true,
+    isCoupon: true,
+    isNewArrival: true,
+    expiryDate: "31/12/2026",
+    originalPrice: 800,
+    ouiyaPrice: 600,
+    shopId: "biz-spice-garden",
+    aboutOffer: "Life jackets and certified boat captains provided. Incredible photo spots.",
+    termsAndConditions: ["Subject to weather & tidal conditions.", "Kids below 5 ride free."]
+  },
+  {
+    id: "off-mobile-1",
+    title: "Express Screen & Battery Replacement",
+    subTitle: "TechFix Mobile Solutions",
+    description: "Original OEM AMOLED screen and certified battery replacement with 6-month warranty.",
+    businessName: "TechFix Mobile",
+    businessLogo: "https://images.unsplash.com/photo-1580910051074-3eb694886505?w=800&q=80",
+    discount: "30% OFF",
+    rating: 4.7,
+    reviewsCount: "160 reviews",
+    code: "FIX30",
+    category: "Mobile Repair",
+    subcategory: "Screen Replacement",
+    location: "MG Road, Puducherry",
+    isTopOffer: true,
+    isCoupon: true,
+    isNewArrival: true,
+    expiryDate: "31/12/2026",
+    originalPrice: 2200,
+    ouiyaPrice: 1540,
+    shopId: "biz-neon-arcade",
+    aboutOffer: "30-minute doorstep or store repair with genuine testing & dust seal replacement.",
+    termsAndConditions: ["Warranty covers touch issues and battery health drop."]
+  },
+  {
+    id: "off-shop-1",
+    title: "Pure Kanchipuram Handwoven Silk Saree",
+    subTitle: "The Silk Thread Boutique",
+    description: "Authentic pure zari handloom silk saree with Silk Mark certification.",
+    businessName: "The Silk Thread Boutique",
+    businessLogo: "https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=800&q=80",
+    discount: "25% OFF",
+    rating: 4.9,
+    reviewsCount: "115 reviews",
+    code: "SILK25",
+    category: "Shopping",
+    subcategory: "Sarees",
+    location: "Romain Rolland St, White Town",
+    isTopOffer: true,
+    isCoupon: true,
+    isNewArrival: true,
+    expiryDate: "31/12/2026",
+    originalPrice: 8500,
+    ouiyaPrice: 6375,
+    shopId: "biz-silk-thread",
+    aboutOffer: "Handwoven by master artisans with contrasting rich pallu and blouse piece.",
+    termsAndConditions: ["Includes certified Silk Mark tag.", "Exchange allowed within 7 days."]
   }
 ];
 
@@ -1368,14 +1271,19 @@ export function mapFirestoreOffer(docId: string, data: any): Offer {
   let discountStr = data.discount || "";
   if (!discountStr) {
     if (data.discountPercent) discountStr = `${data.discountPercent}% OFF`;
-    else if (data.discountAmount) discountStr = `₹${data.discountAmount} OFF`;
+    else if (data.discountAmount) discountStr = `SAVE ₹${data.discountAmount}`;
     else discountStr = "Special Offer";
   }
 
-  let ouiyaPriceVal = typeof data.discountedPrice === 'number' ? data.discountedPrice : parseFloat(data.discountedPrice) || data.ouiyaPrice || 499;
-  let origPriceVal = typeof data.originalPrice === 'number' ? data.originalPrice : parseFloat(data.originalPrice) || data.originalPrice || 999;
+  let ouiyaPriceVal = typeof data.discountedPrice === 'number' 
+    ? data.discountedPrice 
+    : (parseFloat(data.discountedPrice) || (typeof data.price === 'number' ? data.price : parseFloat(data.price)) || data.ouiyaPrice || 499);
 
-  let logoUrl = data.businessLogo || (Array.isArray(data.imageUrls) && data.imageUrls[0]) || "";
+  let origPriceVal = typeof data.originalPrice === 'number' 
+    ? data.originalPrice 
+    : (parseFloat(data.originalPrice) || data.originalPrice || Math.round(ouiyaPriceVal * 1.35) || 999);
+
+  let logoUrl = (Array.isArray(data.imageUrls) && data.imageUrls[0]) || data.imageUrl || data.businessLogo || data.shopImageUrl || "";
   if (!logoUrl) {
     logoUrl = "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=400&auto=format&fit=crop&q=80";
   }
@@ -1445,7 +1353,7 @@ export function mapFirestoreBusiness(docId: string, data: any): Business {
 }
 
 // Global timeout wrapper for Firestore network requests to prevent slow backend from blocking UI
-export const withTimeout = <T>(promise: Promise<T>, timeoutMs = 2000, fallback: T): Promise<T> => {
+export const withTimeout = <T>(promise: Promise<T>, timeoutMs = 8000, fallback: T): Promise<T> => {
   return Promise.race([
     promise,
     new Promise<T>((resolve) => setTimeout(() => resolve(fallback), timeoutMs)),
@@ -1453,25 +1361,85 @@ export const withTimeout = <T>(promise: Promise<T>, timeoutMs = 2000, fallback: 
 };
 
 // In-memory caching layer for lightning-fast (0ms) category switching
-let cachedBaseOffers: Offer[] = INITIAL_MOCK_OFFERS;
+let cachedBaseOffers: Offer[] = [];
 let lastOffersFetchTimestamp = 0;
 const OFFERS_CACHE_EXPIRY = 60000; // 60s cache
 
-// Main Data Fetching Interface - Queries Firestore & merges seamlessly with existing UI data
+// Hydrate from localStorage in browser environment
+if (typeof window !== "undefined") {
+  try {
+    const saved = localStorage.getItem("ouiya_cached_offers");
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        cachedBaseOffers = parsed;
+      }
+    }
+  } catch {}
+}
+
+// Main Data Fetching Interface - Queries Firestore & returns live backend data with instant local caching
 export const getOffers = async (filters?: {
   category?: string;
   query?: string;
   location?: string;
 }): Promise<Offer[]> => {
   const now = Date.now();
-  let baseOffers: Offer[] = cachedBaseOffers && cachedBaseOffers.length > 0 ? cachedBaseOffers : INITIAL_MOCK_OFFERS;
+  let baseOffers: Offer[] = cachedBaseOffers;
 
-  // If in-memory cache is fresh (< 60s), return instant data (0ms response)
-  if (cachedBaseOffers && cachedBaseOffers.length > 0 && now - lastOffersFetchTimestamp < OFFERS_CACHE_EXPIRY) {
-    baseOffers = cachedBaseOffers;
-  } else {
+  // 1. If category filter requested, run a targeted Firestore query to fetch live category offers
+  if (filters?.category) {
+    const rawCat = filters.category.trim();
+    const isAll = ["all", "all deals", "all categories", "more", "for you"].includes(rawCat.toLowerCase());
+    if (!isAll) {
+      const catLower = rawCat.toLowerCase();
+      const matchedOfficial = OFFICIAL_CATEGORIES.find(c => 
+        c.id.toLowerCase() === catLower ||
+        c.name.toLowerCase() === catLower ||
+        c.name.toLowerCase().replace(/[\s_]+/g, "") === catLower.replace(/[\s_]+/g, "")
+      );
+      const catVariants = Array.from(new Set([
+        rawCat,
+        catLower,
+        rawCat.charAt(0).toUpperCase() + rawCat.slice(1).toLowerCase(),
+        catLower.replace(/[\s\-]+/g, "_"),
+        catLower.replace(/[\s_]+/g, ""),
+        matchedOfficial?.id || "",
+        matchedOfficial?.name || ""
+      ].filter(Boolean)));
+
+      try {
+        const catQuery = query(collection(db, "offers"), where("category", "in", catVariants.slice(0, 10)), limit(150));
+        const snap = await withTimeout(getDocs(catQuery), 6000, null as any);
+        if (snap && snap.forEach && snap.size > 0) {
+          const liveCatOffers: Offer[] = [];
+          snap.forEach((doc: any) => {
+            liveCatOffers.push(mapFirestoreOffer(doc.id, doc.data()));
+          });
+          if (liveCatOffers.length > 0) {
+            const map = new Map<string, Offer>();
+            cachedBaseOffers.forEach(o => map.set(o.id, o));
+            liveCatOffers.forEach(o => map.set(o.id, o));
+            cachedBaseOffers = Array.from(map.values());
+            baseOffers = cachedBaseOffers;
+            if (typeof window !== "undefined") {
+              try {
+                localStorage.setItem("ouiya_cached_offers", JSON.stringify(baseOffers.slice(0, 200)));
+              } catch {}
+            }
+          }
+        }
+      } catch (err) {
+        console.warn("Targeted category query failed, falling back to baseOffers:", err);
+      }
+    }
+  }
+
+  // 2. If general in-memory cache is empty or expired, fetch general catalog from Firestore
+  if (!baseOffers || baseOffers.length === 0 || now - lastOffersFetchTimestamp >= OFFERS_CACHE_EXPIRY) {
     try {
-      const querySnapshot = await withTimeout(getDocs(collection(db, "offers")), 2000, null as any);
+      const q = query(collection(db, "offers"), limit(200));
+      const querySnapshot = await withTimeout(getDocs(q), 6000, null as any);
       let firestoreOffers: Offer[] = [];
       if (querySnapshot && querySnapshot.forEach) {
         querySnapshot.forEach((doc: any) => {
@@ -1482,10 +1450,17 @@ export const getOffers = async (filters?: {
 
       const localAds = getLocalAds();
 
-      // Combine Firestore offers with all curated mock offers (avoiding duplicates by id) and local ads
-      const existingOfferIds = new Set(firestoreOffers.map(o => o.id));
-      const supplementalMockOffers = INITIAL_MOCK_OFFERS.filter(m => !existingOfferIds.has(m.id));
-      baseOffers = [...firestoreOffers, ...supplementalMockOffers, ...localAds];
+      // Only real Firestore data and local user ads - mock data only when completely offline and cache is empty
+      const combinedMap = new Map<string, Offer>();
+      if (firestoreOffers.length > 0) {
+        firestoreOffers.forEach(o => combinedMap.set(o.id, o));
+      } else if (cachedBaseOffers.length > 0) {
+        cachedBaseOffers.forEach(o => combinedMap.set(o.id, o));
+      } else {
+        INITIAL_MOCK_OFFERS.forEach(o => combinedMap.set(o.id, o));
+      }
+      localAds.forEach(o => combinedMap.set(o.id, o));
+      baseOffers = Array.from(combinedMap.values());
 
       // Map and apply fallbacks for missing/empty fields
       baseOffers = baseOffers.map(o => {
@@ -1507,9 +1482,15 @@ export const getOffers = async (filters?: {
 
       cachedBaseOffers = baseOffers;
       lastOffersFetchTimestamp = now;
+
+      if (typeof window !== "undefined" && firestoreOffers.length > 0) {
+        try {
+          localStorage.setItem("ouiya_cached_offers", JSON.stringify(baseOffers.slice(0, 200)));
+        } catch {}
+      }
     } catch {
       // Graceful fallback to existing cache or mock offers
-      baseOffers = cachedBaseOffers || INITIAL_MOCK_OFFERS;
+      baseOffers = cachedBaseOffers.length > 0 ? cachedBaseOffers : INITIAL_MOCK_OFFERS;
     }
   }
 
@@ -1552,7 +1533,7 @@ export const getOffers = async (filters?: {
 
 // Query Firestore `users` collection for Businesses (with fallback to public `offers` collection)
 // In-memory caching for businesses
-let cachedBusinesses: Business[] = MOCK_BUSINESSES;
+let cachedBusinesses: Business[] = [];
 let lastBusinessesFetchTimestamp = 0;
 const BIZ_CACHE_EXPIRY = 60000;
 
@@ -1646,7 +1627,7 @@ export const getBusinessesFromFirebase = async (): Promise<Business[]> => {
     lastBusinessesFetchTimestamp = now;
     return result;
   } catch {
-    return cachedBusinesses || MOCK_BUSINESSES;
+    return cachedBusinesses;
   }
 };
 
@@ -1783,6 +1764,44 @@ export interface Brand {
   businessIds?: string[];
 }
 
+export const resolveCategoryIcon = (categoryName: string): string | null => {
+  const lower = (categoryName || "").toLowerCase().trim();
+  if (lower.includes("accommodat") || lower.includes("hotel") || lower.includes("resort") || lower.includes("villa") || lower.includes("stay")) {
+    return "/assets/category_icons/cat_accommodation.png";
+  }
+  if (lower.includes("food") || lower.includes("dine") || lower.includes("dining") || lower.includes("restaurant") || lower.includes("cafe")) {
+    return "/assets/category_icons/cat_food.png";
+  }
+  if (lower.includes("two wheeler") || lower.includes("bike") || lower.includes("scooter") || lower.includes("rental")) {
+    return "/assets/category_icons/cat_two_wheeler_rental.png";
+  }
+  if (lower.includes("entertainment") || lower.includes("game") || lower.includes("movie") || lower.includes("play") || lower.includes("adventure") || lower.includes("theatre") || lower.includes("arcade")) {
+    return "/assets/category_icons/cat_entertainment.png";
+  }
+  if (lower.includes("boat") || lower.includes("water") || lower.includes("cruise") || lower.includes("kayak")) {
+    return "/assets/category_icons/cat_boating_service.png";
+  }
+  if (lower.includes("spa") || lower.includes("massage") || lower.includes("wellness")) {
+    return "/assets/category_icons/cat_spa_massage_center.png";
+  }
+  if (lower.includes("beauty") || lower.includes("salon") || lower.includes("saloon") || lower.includes("parlour") || lower.includes("hair")) {
+    return "/assets/category_icons/cat_beauty_parlour_saloon.png";
+  }
+  if (lower.includes("night") || lower.includes("pub") || lower.includes("bar") || lower.includes("club") || lower.includes("lounge")) {
+    return "/assets/category_icons/cat_night_life.png";
+  }
+  if (lower.includes("mobile") || lower.includes("phone") || lower.includes("repair") || lower.includes("electronic") || lower.includes("tech")) {
+    return "/assets/category_icons/cat_mobile_repair.png";
+  }
+  if (lower.includes("car") || lower.includes("wash") || lower.includes("detail")) {
+    return "/assets/category_icons/cat_car_wash.png";
+  }
+  if (lower.includes("real estate") || lower.includes("property") || lower.includes("estate")) {
+    return "/assets/category_icons/cat_real_estate.png";
+  }
+  return null;
+};
+
 let cachedCategories: Category[] = OFFICIAL_CATEGORIES;
 let lastCategoriesFetchTimestamp = 0;
 const CAT_CACHE_EXPIRY = 60000;
@@ -1793,54 +1812,43 @@ export const getCategoriesFromFirebase = async (): Promise<Category[]> => {
     return cachedCategories;
   }
 
-  // Initialize with all 11 official categories in mobile sequence
-  const mergedCategories: Category[] = OFFICIAL_CATEGORIES.map(c => ({ ...c }));
-  const customCategories: Category[] = [];
+  const liveCategories: Category[] = [];
 
   try {
-    const querySnapshot = await withTimeout(getDocs(collection(db, "categories")), 2000, null as any);
+    const querySnapshot = await withTimeout(getDocs(collection(db, "categories")), 5000, null as any);
     if (querySnapshot && querySnapshot.forEach) {
       querySnapshot.forEach((doc: any) => {
         const data = doc.data();
-        const catTitle = (data.title || data.name || "").trim();
+        const catTitle = (data.title || data.name || doc.id).trim();
         if (!catTitle) return;
-        const catId = doc.id;
-
-        // Match with official category
-        const officialIdx = mergedCategories.findIndex(
-          (m) => m.id.toLowerCase() === catId.toLowerCase() || m.name.toLowerCase().trim() === catTitle.toLowerCase()
-        );
 
         const subcats = Array.isArray(data.subcategories) && data.subcategories.length > 0
           ? data.subcategories
-          : (officialIdx >= 0 ? mergedCategories[officialIdx].subcategories : []);
+          : Array.isArray(data.subcategoriesData) && data.subcategoriesData.length > 0
+            ? data.subcategoriesData.map((s: any) => typeof s === "string" ? s : (s.title || s.name || "")).filter(Boolean)
+            : [];
 
-        const catObj: Category = {
+        const subData = Array.isArray(data.subcategoriesData) ? data.subcategoriesData : undefined;
+
+        liveCategories.push({
           id: doc.id,
-          name: officialIdx >= 0 ? mergedCategories[officialIdx].name : catTitle,
-          iconName: data.icon || (officialIdx >= 0 ? mergedCategories[officialIdx].iconName : "/assets/category_icons/cat_accommodation.png"),
-          offersCount: data.offersCount || 0,
-          subcategories: subcats
-        };
-
-        if (officialIdx >= 0) {
-          mergedCategories[officialIdx] = {
-            ...mergedCategories[officialIdx],
-            ...catObj,
-            subcategories: subcats && subcats.length > 0 ? subcats : mergedCategories[officialIdx].subcategories
-          };
-        } else {
-          customCategories.push(catObj);
-        }
+          name: catTitle,
+          iconName: data.icon || data.imageUrl || resolveCategoryIcon(catTitle) || "https://firebasestorage.googleapis.com/v0/b/oandd-116b5.firebasestorage.app/o/categories%2F1795269368817_icons8-accomodation-50.png?alt=media&token=ecb02e7a-6459-4452-beba-19492fb42a2b",
+          offersCount: data.offersCount || data.offerCount || 0,
+          subcategories: subcats,
+          subcategoriesData: subData
+        });
       });
     }
 
-    const result = [...mergedCategories, ...customCategories];
-    cachedCategories = result;
-    lastCategoriesFetchTimestamp = now;
-    return result;
+    if (liveCategories.length > 0) {
+      cachedCategories = liveCategories;
+      lastCategoriesFetchTimestamp = now;
+      return liveCategories;
+    }
+    return cachedCategories;
   } catch {
-    return cachedCategories || OFFICIAL_CATEGORIES;
+    return cachedCategories;
   }
 };
 
@@ -1900,67 +1908,117 @@ export const getPromoBannersFromFirebase = async (): Promise<PromoBanner[]> => {
 const categoryBannersCache: Record<string, { timestamp: number; banners: AppBanner[] }> = {};
 const BANNERS_CACHE_EXPIRY = 30000;
 
-export const DEFAULT_CATEGORY_BANNERS: Record<string, { title: string; subtitle: string; imageUrl: string }> = {
-  "all": {
-    title: "Discover All Verified Pondicherry Deals",
-    subtitle: "Exclusive savings across stays, dining, rentals, activities & wellness",
-    imageUrl: "https://images.unsplash.com/photo-1582510003544-4d00b7f74220?auto=format&fit=crop&w=1200&q=80"
-  },
-  "accommodation": {
-    title: "Luxury Stays & Heritage Resorts",
-    subtitle: "Beachfront villas, French quarter boutiques & seaside hotels",
-    imageUrl: "https://images.unsplash.com/photo-1582510003544-4d00b7f74220?auto=format&fit=crop&w=1200&q=80"
-  },
-  "food": {
-    title: "Pondicherry Foodie Special",
-    subtitle: "French cafes, authentic wood-fired pizzas & fresh seafood",
-    imageUrl: "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1200&q=80"
-  },
-  "two_wheeler_rental": {
-    title: "Explore Pondy on Wheels",
-    subtitle: "Scooters, Royal Enfields & electric bikes at daily discounts",
-    imageUrl: "https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=1200&q=80"
-  },
-  "car_wash": {
-    title: "Express Car & Bike Spa",
-    subtitle: "Doorstep & workshop detailing deals across Pondicherry",
-    imageUrl: "https://images.unsplash.com/photo-1520340356584-f9917d1eea6f?auto=format&fit=crop&w=1200&q=80"
-  },
-  "mobile_repair": {
-    title: "Expert Tech & Phone Fixes",
-    subtitle: "Same-day screen replacements, battery repairs & accessories",
-    imageUrl: "https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=1200&q=80"
-  },
-  "real_estate": {
-    title: "Prime Properties & Beachfront Lands",
-    subtitle: "Top residential plots, commercial spaces & heritage villas",
-    imageUrl: "https://images.unsplash.com/photo-1564013799919-ab600027ffc6?auto=format&fit=crop&w=1200&q=80"
-  },
-  "beauty_parlour_saloon": {
-    title: "Glow Up & Styling",
-    subtitle: "Bridal makeup, hair styling, facials & grooming packages",
-    imageUrl: "https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=1200&q=80"
-  },
-  "spa_massage_center": {
-    title: "Ultimate Relaxation & Wellness",
-    subtitle: "Ayurvedic therapy, Swedish massage & luxury couple spas",
-    imageUrl: "https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=1200&q=80"
-  },
-  "night_life": {
-    title: "Vibrant Pondicherry Evenings",
-    subtitle: "Restro-bars, craft beer lounges & weekend beach parties",
-    imageUrl: "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=1200&q=80"
-  },
-  "entertainment": {
-    title: "Fun, Gaming & Activities",
-    subtitle: "Bowling alleys, VR gaming zones, theme parks & cinema",
-    imageUrl: "https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&w=1200&q=80"
-  },
-  "boating_service": {
-    title: "Chunnambar & Mangrove Cruises",
-    subtitle: "Speed boats, sunset rides & serene backwater kayaking",
-    imageUrl: "https://images.unsplash.com/photo-1544551763-46a013bb70d5?auto=format&fit=crop&w=1200&q=80"
-  }
+export const DEFAULT_CATEGORY_BANNERS: Record<string, AppBanner[]> = {
+  "accommodation": [
+    {
+      id: "cat-ban-stay-1",
+      title: "French Heritage Villas & Resorts",
+      subtitle: "Exclusive Weekend Stays in White Town",
+      imageUrl: "https://images.unsplash.com/photo-1566073771259-6a8506099945?w=1200&q=80",
+      categoryId: "accommodation",
+      categoryName: "Accommodation",
+      isActive: true
+    }
+  ],
+  "food": [
+    {
+      id: "cat-ban-food-1",
+      title: "Authentic Seafood & French Bistros",
+      subtitle: "Taste the Best Flavours in Town",
+      imageUrl: "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=1200&q=80",
+      categoryId: "food",
+      categoryName: "Food",
+      isActive: true
+    }
+  ],
+  "two_wheeler_rental": [
+    {
+      id: "cat-ban-bike-1",
+      title: "Scooter & Royal Enfield Rentals",
+      subtitle: "Daily & Weekly Rates with 2 Helmets",
+      imageUrl: "https://images.unsplash.com/photo-1558981403-c5f9899a28bc?w=1200&q=80",
+      categoryId: "two_wheeler_rental",
+      categoryName: "Two Wheeler Rental",
+      isActive: true
+    }
+  ],
+  "two wheeler rental": [
+    {
+      id: "cat-ban-bike-2",
+      title: "Scooter & Royal Enfield Rentals",
+      subtitle: "Daily & Weekly Rates with 2 Helmets",
+      imageUrl: "https://images.unsplash.com/photo-1558981403-c5f9899a28bc?w=1200&q=80",
+      categoryId: "two_wheeler_rental",
+      categoryName: "Two Wheeler Rental",
+      isActive: true
+    }
+  ],
+  "car_wash": [
+    {
+      id: "cat-ban-car-1",
+      title: "Express Car & Bike Spa",
+      subtitle: "Doorstep & Workshop Detailing",
+      imageUrl: "https://images.unsplash.com/photo-1520340356584-f9917d1eea6f?w=1200&q=80",
+      categoryId: "car_wash",
+      categoryName: "Car Wash",
+      isActive: true
+    }
+  ],
+  "beauty_parlour_saloon": [
+    {
+      id: "cat-ban-salon-1",
+      title: "Luxury Hair Styling & Bridal Makeovers",
+      subtitle: "Top Rated Unisex Salons in Pondicherry",
+      imageUrl: "https://images.unsplash.com/photo-1560066984-138dadb4c035?w=1200&q=80",
+      categoryId: "beauty_parlour_saloon",
+      categoryName: "Beauty Parlour & Saloon",
+      isActive: true
+    }
+  ],
+  "spa_massage_center": [
+    {
+      id: "cat-ban-spa-1",
+      title: "Authentic Ayurvedic & Thai Massage",
+      subtitle: "Rejuvenate Your Mind & Body",
+      imageUrl: "https://images.unsplash.com/photo-1540555700478-4be289fbecef?w=1200&q=80",
+      categoryId: "spa_massage_center",
+      categoryName: "Spa Massage Center",
+      isActive: true
+    }
+  ],
+  "night_life": [
+    {
+      id: "cat-ban-night-1",
+      title: "Sea-Facing Rooftop Lounges & Restrobars",
+      subtitle: "Live Acoustic Nights & DJ Weekends",
+      imageUrl: "https://images.unsplash.com/photo-1514933651103-005eec06c04b?w=1200&q=80",
+      categoryId: "night_life",
+      categoryName: "Night Life",
+      isActive: true
+    }
+  ],
+  "entertainment": [
+    {
+      id: "cat-ban-ent-1",
+      title: "VR Gaming Arenas & Laser Tag",
+      subtitle: "Thrilling Entertainment for Friends & Family",
+      imageUrl: "https://images.unsplash.com/photo-1511512578047-dfb367046420?w=1200&q=80",
+      categoryId: "entertainment",
+      categoryName: "Entertainment",
+      isActive: true
+    }
+  ],
+  "boating_service": [
+    {
+      id: "cat-ban-boat-1",
+      title: "Chunnambar Speed Boats & Sunset Cruises",
+      subtitle: "Explore Paradise Beach & Mangrove Kayaks",
+      imageUrl: "https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=1200&q=80",
+      categoryId: "boating_service",
+      categoryName: "Boating Service",
+      isActive: true
+    }
+  ]
 };
 
 export const getCategoryBannersFromFirebase = async (
@@ -2055,21 +2113,51 @@ export const getCategoryBannersFromFirebase = async (
     // Return live fetched banners from Firebase
   }
 
-  // Fallback to high-quality default banner for this category if none found in Firestore
+  // If Firestore has no active banners for this category or offline, supply rich default hero banner
   if (banners.length === 0) {
-    const defaultMeta = DEFAULT_CATEGORY_BANNERS[normCat] || DEFAULT_CATEGORY_BANNERS["all"] || DEFAULT_CATEGORY_BANNERS["accommodation"];
-    banners.push({
-      id: `default_banner_${cacheKey}`,
-      imageUrl: defaultMeta.imageUrl,
-      title: defaultMeta.title,
-      subtitle: defaultMeta.subtitle,
-      targetOfferId: "",
-      targetShopId: "",
-      isActive: true,
-      targetScreen: "category",
-      categoryId: normCat,
-      categoryName: normCat
-    });
+    const defaultHeroBanners: Record<string, AppBanner[]> = {
+      all: [
+        {
+          id: "banner-hero-all",
+          title: "Exclusive Pondicherry Deals",
+          subtitle: "Up to 50% OFF at Heritage Bistros, Resorts & Rentals",
+          imageUrl: "https://images.unsplash.com/photo-1513104890138-7c749659a591?w=1200&auto=format&fit=crop&q=80",
+          targetScreen: "category",
+          isActive: true
+        }
+      ],
+      food: [
+        {
+          id: "banner-hero-food",
+          title: "Pondicherry Foodie Special",
+          subtitle: "French Bakeries, Woodfired Pizza & Artisan Cafes",
+          imageUrl: "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=1200&auto=format&fit=crop&q=80",
+          targetScreen: "category",
+          isActive: true
+        }
+      ],
+      accommodation: [
+        {
+          id: "banner-hero-accom",
+          title: "Beachside Villas & Heritage Stays",
+          subtitle: "Save up to 45% on Luxury Stays in White Town",
+          imageUrl: "https://images.unsplash.com/photo-1566073771259-6a8506099945?w=1200&auto=format&fit=crop&q=80",
+          targetScreen: "category",
+          isActive: true
+        }
+      ],
+      two_wheeler_rental: [
+        {
+          id: "banner-hero-bike",
+          title: "Scooter & Bike Rentals",
+          subtitle: "Explore Pondy on Wheels starting from ₹299/day",
+          imageUrl: "https://images.unsplash.com/photo-1558981403-c5f9899a28bc?w=1200&auto=format&fit=crop&q=80",
+          targetScreen: "category",
+          isActive: true
+        }
+      ]
+    };
+    banners = defaultHeroBanners[cacheKey] || defaultHeroBanners[normCat] || defaultHeroBanners.all;
   }
 
   categoryBannersCache[cacheKey] = {

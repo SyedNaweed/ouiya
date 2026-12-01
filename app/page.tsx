@@ -10,8 +10,6 @@ import {
   getPromoBannersFromFirebase,
   getHotspotsFromFirebase,
   OFFICIAL_CATEGORIES,
-  INITIAL_MOCK_OFFERS,
-  MOCK_BUSINESSES,
   Offer, 
   Category, 
   Business,
@@ -27,8 +25,11 @@ import OfferCard from "../components/OfferCard";
 import StoreCard from "../components/StoreCard";
 import { searchOffers, searchBusinesses } from "../lib/searchMatcher";
 import VoucherCard from "../components/VoucherCard";
+import BrandsSection from "../components/BrandsSection";
 import ShopDetailModal from "../components/ShopDetailModal";
 import OfferDetailModal from "../components/OfferDetailModal";
+import SubCategoryTwoRowGrid from "../components/SubCategoryTwoRowGrid";
+import TrendingSection from "../components/TrendingSection";
 import CartModal from "../components/CartModal";
 import CouponSuccessModal from "../components/CouponSuccessModal";
 import Navbar from "../components/Navbar";
@@ -44,7 +45,7 @@ import DiscoverPondicherryView from "./discover/page";
 
 import { 
   Sparkles, Flame, Ticket, Compass, MapPin, Store, Gift, ChevronRight, ShieldCheck,
-  Utensils, Shirt, Smartphone, Home, Plane, Car, Hotel, Scissors, Anchor, Clapperboard, Wine, Flower2, Dumbbell, Tag, ArrowRight, Share2, Copy, Check
+  Utensils, Shirt, Smartphone, Home, Plane, Car, Hotel, Scissors, Anchor, Clapperboard, Wine, Flower2, Dumbbell, Tag, ArrowRight, Share2, Copy, Check, SlidersHorizontal
 } from "lucide-react";
 
 // Helper to resolve real PNG category icons matching the Mobile App
@@ -111,48 +112,14 @@ const SUB_CATEGORIES_MAP: Record<string, string[]> = {
   "boating_service": ["All", "Boat Ride", "Speed Boat", "Pedal Boat", "Kayaking", "Canoeing", "Fishing Boat", "Cruise", "Sunset Boat Ride"],
 };
 
-// Default curated vouchers
-const DEFAULT_VOUCHERS = [
-  {
-    id: "vouch-1",
-    storeName: "Villa Shanti French Cafe",
-    discountText: "Flat ₹250 OFF",
-    conditionText: "On dining bills above ₹1,000",
-    promoCode: "SHANTI250",
-    gradient: "bg-gradient-to-r from-red-600 via-rose-600 to-red-700"
-  },
-  {
-    id: "vouch-2",
-    storeName: "Aura Luxury Spa & Salon",
-    discountText: "Flat 40% OFF",
-    conditionText: "On full body wellness packages",
-    promoCode: "AURA40",
-    gradient: "bg-gradient-to-r from-purple-700 via-indigo-700 to-purple-900"
-  },
-  {
-    id: "vouch-3",
-    storeName: "Chunnambar Speed Boating",
-    discountText: "Flat ₹150 OFF",
-    conditionText: "Valid on all Paradise Beach boat passes",
-    promoCode: "BOAT150",
-    gradient: "bg-gradient-to-r from-cyan-600 via-blue-600 to-indigo-700"
-  },
-  {
-    id: "vouch-4",
-    storeName: "Royal Enfield Pondy Riders",
-    discountText: "Flat ₹300 OFF",
-    conditionText: "On 3-day weekend bike rentals",
-    promoCode: "RIDER300",
-    gradient: "bg-gradient-to-r from-amber-600 via-orange-600 to-red-600"
-  }
-];
-
 export default function AppHome() {
   const { 
     activeTab, 
     setTab, 
     selectedCategory,
     setSelectedCategory, 
+    selectedSubCategory,
+    setSelectedSubCategory,
     searchQuery, 
     setSearchQuery, 
     openShopDetails,
@@ -168,13 +135,14 @@ export default function AppHome() {
     setLocation
   } = useApp();
 
-  const [categories, setCategories] = useState<Category[]>(OFFICIAL_CATEGORIES);
-  const [offers, setOffers] = useState<Offer[]>(INITIAL_MOCK_OFFERS);
-  const [businesses, setBusinesses] = useState<Business[]>(MOCK_BUSINESSES);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [offers, setOffers] = useState<Offer[]>([]);
+  const [businesses, setBusinesses] = useState<Business[]>([]);
   const [banners, setBanners] = useState<AppBanner[]>([]);
   const [promoBanners, setPromoBanners] = useState<PromoBanner[]>([]);
   const [hotspots, setHotspots] = useState<Hotspot[]>([]);
-  const [activeSubCategory, setActiveSubCategory] = useState<string>("All");
+  const activeSubCategory = selectedSubCategory || "All";
+  const setActiveSubCategory = (sub: string) => setSelectedSubCategory(sub);
   const [referralCopied, setReferralCopied] = useState(false);
   const [promoCarouselIndex, setPromoCarouselIndex] = useState(0);
 
@@ -188,11 +156,6 @@ export default function AppHome() {
     getHotspotsFromFirebase().then(setHotspots);
   }, []);
 
-  // Reset subcategory when selectedCategory changes
-  useEffect(() => {
-    setActiveSubCategory("All");
-  }, [selectedCategory]);
-
   // Auto-scroll promo banner carousel
   useEffect(() => {
     if (promoBanners.length <= 1) return;
@@ -202,9 +165,33 @@ export default function AppHome() {
     return () => clearInterval(timer);
   }, [promoBanners.length]);
 
+  const isAll = !selectedCategory || ["all", "all deals", "all categories"].includes(selectedCategory.toLowerCase().trim());
+
   const handleCategoryClick = (categoryName: string) => {
-    setSelectedCategory(categoryName);
+    if (["all", "all deals", "all categories"].includes(categoryName.toLowerCase().trim())) {
+      setSelectedCategory("All");
+      setActiveSubCategory("All");
+    } else {
+      setSelectedCategory(categoryName);
+      setActiveSubCategory("All");
+    }
   };
+
+  // Fetch real-time category offers whenever user clicks a category to guarantee 100% data parity
+  useEffect(() => {
+    if (selectedCategory && !["all", "all deals", "all categories"].includes(selectedCategory.toLowerCase().trim())) {
+      getOffers({ category: selectedCategory }).then((catOffers) => {
+        if (catOffers && catOffers.length > 0) {
+          setOffers((prev) => {
+            const map = new Map<string, Offer>();
+            prev.forEach(o => map.set(o.id, o));
+            catOffers.forEach(o => map.set(o.id, o));
+            return Array.from(map.values());
+          });
+        }
+      });
+    }
+  }, [selectedCategory]);
 
   const handleCopyReferral = () => {
     navigator.clipboard.writeText("OUIYA-PONDY50");
@@ -239,24 +226,31 @@ export default function AppHome() {
     return offers.slice(0, 6);
   }, [offers]);
 
+  const availableVouchers = useMemo(() => {
+    return offers.filter((o) => Boolean(o.isCoupon) || Boolean(o.code));
+  }, [offers]);
+
+  // Active Category document from Firestore categories
+  const activeCatDoc = useMemo(() => {
+    if (!selectedCategory || selectedCategory === "All") return null;
+    const norm = normalizeCategory(selectedCategory).toLowerCase().trim();
+    return categories.find(c => {
+      const name = (c.name || "").toLowerCase().trim();
+      const id = (c.id || "").toLowerCase().trim();
+      return name === norm || id === norm || norm.includes(name) || name.includes(norm);
+    });
+  }, [selectedCategory, categories]);
+
   // Subcategories loaded dynamically
   const subCategoriesList = useMemo(() => {
     if (!selectedCategory || selectedCategory === "All") return [];
-    const norm = normalizeCategory(selectedCategory);
-    const catKey = norm.toLowerCase().trim();
-    
-    const activeCatDoc = categories.find(c => {
-      const name = (c.name || "").toLowerCase().trim();
-      const id = (c.id || "").toLowerCase().trim();
-      return name === catKey || id === catKey || catKey.includes(name) || name.includes(catKey);
-    });
-
     if (activeCatDoc && activeCatDoc.subcategories && activeCatDoc.subcategories.length > 0) {
       return ["All", ...activeCatDoc.subcategories];
     }
-
+    const norm = normalizeCategory(selectedCategory);
+    const catKey = norm.toLowerCase().trim();
     return SUB_CATEGORIES_MAP[norm.toLowerCase()] || SUB_CATEGORIES_MAP[catKey] || ["All", "Top Rated", "Best Discounts", "New Arrivals"];
-  }, [selectedCategory, categories]);
+  }, [selectedCategory, activeCatDoc]);
 
   // Filtered category offers for real-time category switching
   const filteredCategoryOffers = useMemo(() => {
@@ -301,7 +295,7 @@ export default function AppHome() {
 
   // Render home page feed
   const renderHomeFeed = () => {
-    const isAll = !selectedCategory || selectedCategory === "All";
+    const isAll = !selectedCategory || ["all", "all deals", "all categories"].includes(selectedCategory.toLowerCase().trim());
 
     return (
       <div className="w-full pb-24 animate-fade-in select-none bg-[#F7F7F7] dark:bg-[#18181B]">
@@ -336,7 +330,7 @@ export default function AppHome() {
               {/* Dynamic Categories with real PNG icons from mobile assets */}
               {categories.map((cat) => {
                 const isSelected = !isAll && selectedCategory.toLowerCase() === cat.name.toLowerCase();
-                const iconPath = resolveCategoryIcon(cat.name);
+                const iconPath = cat.iconName || resolveCategoryIcon(cat.name);
 
                 return (
                   <button
@@ -474,115 +468,142 @@ export default function AppHome() {
                 categoryName={selectedCategory}
               />
 
-          {/* ── 3. Subcategories Filter Row (When specific category selected) ── */}
+          {/* ── 3. Subcategories 2-Row Grid (Matching Flutter SubCategoryTwoRowGrid) ── */}
           {!isAll && subCategoriesList.length > 0 && (
-            <section className="bg-white dark:bg-[#1E1E1E] border border-zinc-200 dark:border-[#27272A] rounded-2xl p-3 shadow-xs">
-              <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
-                {subCategoriesList.map((subName) => {
-                  const isSelected = activeSubCategory === subName;
-                  return (
-                    <button
-                      key={subName}
-                      onClick={() => setActiveSubCategory(subName)}
-                      className={`px-4 py-2 rounded-xl text-xs font-black transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
-                        isSelected
-                          ? "bg-[#DC0101] text-white shadow-md scale-102"
-                          : "bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700"
-                      }`}
-                    >
-                      <span>{subName}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
+            <SubCategoryTwoRowGrid
+              categoryTitle={selectedCategory}
+              subcategories={subCategoriesList}
+              subcategoriesData={activeCatDoc?.subcategoriesData}
+              activeSubCategory={activeSubCategory}
+              onSelectSubCategory={(sub) => setActiveSubCategory(sub)}
+            />
           )}
 
-          {/* ── 4. SECTION 1: RECOMMENDED FOR YOU (Matching _RecommendedSection) ── */}
+          {/* ── 4. SECTION 1: RECOMMENDED FOR YOU (Matching App Screenshots 4 & 5) ── */}
           <section id="offers-feed-section" className="space-y-4">
             <div className="flex justify-between items-center border-b border-zinc-200/80 dark:border-zinc-800/80 pb-2.5">
               <div>
                 <h2 className="text-lg sm:text-xl font-black text-zinc-900 dark:text-white flex items-center gap-2 tracking-tight">
                   <Sparkles className="w-5 h-5 text-[#DC0101]" />
-                  <span>{isAll ? "Recommended For You" : `${selectedCategory} Deals`}</span>
+                  <span>
+                    {isAll 
+                      ? "Recommended For You" 
+                      : (activeSubCategory !== "All" ? `${activeSubCategory} Deals` : `${selectedCategory} Deals`)}
+                  </span>
                 </h2>
                 <p className="text-xs text-zinc-500 dark:text-zinc-400 font-medium">
-                  {isAll ? "Tailored offers & exclusive discounts based on your preferences" : `Explore verified offers in ${selectedCategory}`}
+                  {isAll 
+                    ? "Tailored offers & exclusive discounts based on your preferences" 
+                    : `Explore verified offers in ${activeSubCategory !== "All" ? `${selectedCategory} • ${activeSubCategory}` : selectedCategory}`}
                 </p>
               </div>
 
-              <button
-                onClick={() => setTab("categories")}
-                className="text-xs font-black text-[#DC0101] hover:underline flex items-center gap-1 cursor-pointer shrink-0"
-              >
-                <span>See All</span>
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
-
-            {(isAll ? recommendedOffers : subFilteredOffers).length > 0 ? (
-              <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-5">
-                {(isAll ? recommendedOffers : subFilteredOffers).slice(0, 10).map((offer) => (
-                  <OfferCard
-                    key={offer.id}
-                    offer={offer}
-                    onViewOffer={(o) => openOfferDetails(o)}
-                  />
-                ))}
-              </div>
-            ) : (
-              <div className="bg-white dark:bg-[#1E1E1E] border border-zinc-200 dark:border-[#27272A] rounded-3xl p-10 text-center space-y-3">
-                <p className="text-sm font-bold text-zinc-500">
-                  No offers available in this subcategory.
-                </p>
+              {!isAll ? (
+                /* Native App "Filters" Pill Button (Matching App Screenshots 4 & 5) */
                 <button
-                  onClick={() => setActiveSubCategory("All")}
-                  className="bg-[#DC0101] text-white text-xs font-bold px-4 py-2 rounded-xl"
+                  onClick={() => {
+                    setOffers((prev) => [...prev].reverse());
+                  }}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#1E1E1E] text-zinc-700 dark:text-zinc-200 text-xs font-bold shadow-xs hover:border-[#DC0101] transition-all cursor-pointer active:scale-95 shrink-0"
                 >
-                  View All {isAll ? "" : `${selectedCategory} `}Offers
+                  <SlidersHorizontal className="w-3.5 h-3.5 text-zinc-500" />
+                  <span>Filters</span>
                 </button>
-              </div>
-            )}
-          </section>
-
-          {/* ── 5. SECTION 2: POPULAR NEAR YOU (Matching _PopularNearYouSection / _StoreCard) ── */}
-          {isAll && popularBusinesses.length > 0 && (
-            <div id="businesses" className="scroll-mt-24">
-              <section id="popular-stores-section" className="space-y-4 pt-2">
-              <div className="flex justify-between items-center border-b border-zinc-200/80 dark:border-zinc-800/80 pb-2.5">
-                <div>
-                  <h2 className="text-lg sm:text-xl font-black text-zinc-900 dark:text-white flex items-center gap-2 tracking-tight">
-                    <Store className="w-5 h-5 text-[#DC0101]" />
-                    <span>Popular Near You</span>
-                  </h2>
-                  <p className="text-xs text-zinc-500 dark:text-zinc-400 font-medium">
-                    Top-rated partner stores, restaurants & luxury salons in Pondicherry
-                  </p>
-                </div>
-
+              ) : (
                 <button
                   onClick={() => setTab("categories")}
                   className="text-xs font-black text-[#DC0101] hover:underline flex items-center gap-1 cursor-pointer shrink-0"
                 >
-                  <span>View All Stores</span>
+                  <span>See All</span>
                   <ChevronRight className="w-4 h-4" />
                 </button>
-              </div>
+              )}
+            </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
-                {popularBusinesses.map((biz) => (
-                  <StoreCard
-                    key={biz.id}
-                    business={biz}
-                    onOpenShop={(id) => openShopDetails(id)}
-                  />
-                ))}
-              </div>
-            </section>
-          </div>
-        )}
+            {/* Offers Grid: 2-column on mobile matching mobile app screenshots */}
+            {(() => {
+              const displayOffers = isAll 
+                ? (recommendedOffers.length > 0 ? recommendedOffers : offers) 
+                : subFilteredOffers;
 
-          {/* ── 6. SECTION 3: SAVE MORE WITH COUPONS! (Matching _CouponSavingsBanner) ── */}
+              if (displayOffers.length > 0) {
+                return (
+                  <div className="grid grid-cols-2 gap-2.5 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 px-1 sm:px-0">
+                    {displayOffers.slice(0, 12).map((offer) => (
+                      <OfferCard
+                        key={offer.id}
+                        offer={offer}
+                        onViewOffer={(o) => openOfferDetails(o)}
+                      />
+                    ))}
+                  </div>
+                );
+              }
+
+              if (isAll) {
+                return (
+                  <div className="grid grid-cols-2 gap-2.5 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 px-1 sm:px-0 animate-pulse">
+                    {[1, 2, 3, 4].map((n) => (
+                      <div key={n} className="bg-zinc-200 dark:bg-zinc-800 rounded-2xl h-60 w-full" />
+                    ))}
+                  </div>
+                );
+              }
+
+              return (
+                <div className="bg-white dark:bg-[#1E1E1E] border border-zinc-200 dark:border-[#27272A] rounded-3xl p-8 text-center space-y-3">
+                  <p className="text-sm font-bold text-zinc-500">
+                    No active offers found in {activeSubCategory}.
+                  </p>
+                  <button
+                    onClick={() => setActiveSubCategory("All")}
+                    className="bg-[#DC0101] text-white text-xs font-bold px-4 py-2 rounded-xl shadow-xs"
+                  >
+                    View All {selectedCategory} Deals
+                  </button>
+                </div>
+              );
+            })()}
+          </section>
+
+          {/* ── 5. SECTION 2: POPULAR NEAR YOU (Matching Mobile App _PopularNearYouSection) ── */}
+          {isAll && popularBusinesses.length > 0 && (
+            <div id="businesses" className="scroll-mt-24">
+              <section id="popular-stores-section" className="space-y-4 pt-2">
+                <div className="flex justify-between items-center border-b border-zinc-200/80 dark:border-zinc-800/80 pb-2.5">
+                  <div>
+                    <h2 className="text-lg sm:text-xl font-black text-zinc-900 dark:text-white flex items-center gap-2 tracking-tight">
+                      <Store className="w-5 h-5 text-[#DC0101]" />
+                      <span>Popular Near You</span>
+                    </h2>
+                    <p className="text-xs text-zinc-500 dark:text-zinc-400 font-medium">
+                      Top-rated partner stores, restaurants & luxury salons in Pondicherry
+                    </p>
+                  </div>
+
+                  <button
+                    onClick={() => setTab("categories")}
+                    className="text-xs font-black text-[#DC0101] hover:underline flex items-center gap-1 cursor-pointer shrink-0"
+                  >
+                    <span>View All Stores</span>
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
+                  {popularBusinesses.map((biz) => (
+                    <StoreCard
+                      key={biz.id}
+                      business={biz}
+                      onOpenShop={(id) => openShopDetails(id)}
+                    />
+                  ))}
+                </div>
+              </section>
+            </div>
+          )}
+
+          {/* ── 6. SECTION 3: SAVE MORE WITH COUPONS! (Matching Mobile App _CouponSavingsBanner) ── */}
           {isAll && (
             <section className="rounded-3xl p-5 sm:p-7 bg-gradient-to-r from-red-600 via-rose-600 to-amber-600 text-white shadow-lg relative overflow-hidden">
               <div className="relative z-10 max-w-2xl space-y-2">
@@ -610,7 +631,66 @@ export default function AppHome() {
             </section>
           )}
 
-          {/* ── 7. SECTION 4: INVITE & EARN + TOP LOCAL BRANDS ROW ── */}
+          {/* ── 7. SECTION 4: TRENDING NOW (Matching Mobile App _TrendingNowSection) ── */}
+          {isAll && offers.length > 0 && (
+            <TrendingSection
+              offers={offers}
+              onViewOffer={(o) => openOfferDetails(o)}
+              onSeeAll={() => setTab("categories")}
+            />
+          )}
+
+          {/* ── 8. SECTION 5: TRENDING VOUCHERS (Matching Mobile App _TrendingVouchersSection) ── */}
+          {isAll && availableVouchers.length > 0 && (
+            <section className="space-y-4 pt-2">
+              <div className="flex justify-between items-center border-b border-zinc-200/80 dark:border-zinc-800/80 pb-2.5">
+                <div>
+                  <h2 className="text-lg sm:text-xl font-black text-zinc-900 dark:text-white flex items-center gap-2 tracking-tight">
+                    <Ticket className="w-5 h-5 text-indigo-500" />
+                    <span>Trending Vouchers</span>
+                  </h2>
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400 font-medium">
+                    1-Click copy coupon codes for immediate discount redemption at stores
+                  </p>
+                </div>
+                <button
+                  onClick={() => setTab("categories")}
+                  className="text-xs font-black text-[#DC0101] hover:underline flex items-center gap-1 cursor-pointer shrink-0"
+                >
+                  <span>See All Vouchers</span>
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                {availableVouchers.slice(0, 4).map((vouch, idx) => {
+                  const gradients = [
+                    "bg-gradient-to-r from-red-600 via-rose-600 to-red-700",
+                    "bg-gradient-to-r from-blue-700 via-indigo-700 to-blue-850",
+                    "bg-gradient-to-r from-purple-700 via-violet-700 to-purple-850",
+                    "bg-gradient-to-r from-emerald-700 via-teal-700 to-emerald-850"
+                  ];
+                  return (
+                    <VoucherCard
+                      key={vouch.id}
+                      storeName={vouch.businessName}
+                      discountText={vouch.discount || "SPECIAL OFFER"}
+                      conditionText={vouch.applicableOn || vouch.aboutOffer || "Valid on in-store orders"}
+                      promoCode={vouch.code || "OUIYADEAL"}
+                      gradient={gradients[idx % gradients.length]}
+                    />
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
+          {/* ── 9. SECTION 6: DEDICATED TOP BRANDS SECTION (Matching Mobile App _TopBrandsSection) ── */}
+          {isAll && (
+            <BrandsSection />
+          )}
+
+          {/* ── 10. SECTION 7: INVITE & EARN + TOP LOCAL CATEGORIES ROW (Matching _InviteAndTopBrandsRow) ── */}
           {isAll && (
             <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 pt-2">
               
@@ -642,7 +722,7 @@ export default function AppHome() {
                 </div>
               </div>
 
-              {/* Top Verified Brands / Categories */}
+              {/* Top Verified Local Categories */}
               <div className="lg:col-span-7 bg-white dark:bg-[#1E1E1E] border border-zinc-200 dark:border-[#27272A] rounded-3xl p-5 sm:p-6 shadow-xs space-y-4">
                 <div className="flex justify-between items-center">
                   <h4 className="text-base font-black text-zinc-900 dark:text-white">
@@ -684,36 +764,6 @@ export default function AppHome() {
                 </div>
               </div>
 
-            </section>
-          )}
-
-          {/* ── 8. SECTION 5: TRENDING VOUCHERS (Matching _TrendingVouchersSection / _VoucherCard) ── */}
-          {isAll && (
-            <section className="space-y-4 pt-2">
-              <div className="flex justify-between items-center border-b border-zinc-200/80 dark:border-zinc-800/80 pb-2.5">
-                <div>
-                  <h2 className="text-lg sm:text-xl font-black text-zinc-900 dark:text-white flex items-center gap-2 tracking-tight">
-                    <Ticket className="w-5 h-5 text-indigo-500" />
-                    <span>Trending Vouchers</span>
-                  </h2>
-                  <p className="text-xs text-zinc-500 dark:text-zinc-400 font-medium">
-                    1-Click copy coupon codes for immediate discount redemption at stores
-                  </p>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                {DEFAULT_VOUCHERS.map((vouch) => (
-                  <VoucherCard
-                    key={vouch.id}
-                    storeName={vouch.storeName}
-                    discountText={vouch.discountText}
-                    conditionText={vouch.conditionText}
-                    promoCode={vouch.promoCode}
-                    gradient={vouch.gradient}
-                  />
-                ))}
-              </div>
             </section>
           )}
 
@@ -839,6 +889,7 @@ export default function AppHome() {
                 Single Store Purchase Only
               </span>
               <h3 className="text-base font-black text-zinc-900 dark:text-white pt-1">
+                
                 Different Business Selected
               </h3>
               <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed font-medium">

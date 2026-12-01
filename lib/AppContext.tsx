@@ -22,6 +22,7 @@ interface AppContextProps {
   cart: CartItem[];
   activeTab: "home" | "categories" | "cart" | "discover";
   selectedCategory: string;
+  selectedSubCategory: string;
   selectedShop: Business | null;
   selectedOffer: Offer | null;
   selectedDestination: TouristDestination | null;
@@ -56,6 +57,7 @@ interface AppContextProps {
   // Setters & Actions
   setTab: (tab: "home" | "categories" | "cart" | "discover") => void;
   setSelectedCategory: (category: string) => void;
+  setSelectedSubCategory: (subcategory: string) => void;
   setSearchQuery: (query: string) => void;
   setLocation: (loc: string, coords?: { lat: number; lng: number }) => void;
   openLocationModal: (asPrompt?: boolean | unknown) => void;
@@ -87,6 +89,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [activeTab, setActiveTab] = useState<"home" | "categories" | "cart" | "discover">("home");
   const [selectedCategory, setSelectedCategory] = useState<string>("All");
+  const [selectedSubCategory, setSelectedSubCategory] = useState<string>("All");
   const [selectedShop, setSelectedShop] = useState<Business | null>(null);
   const [selectedOffer, setSelectedOffer] = useState<Offer | null>(null);
   const [selectedDestination, setSelectedDestination] = useState<TouristDestination | null>(null);
@@ -487,6 +490,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         cart,
         activeTab,
         selectedCategory,
+        selectedSubCategory,
         selectedShop,
         selectedOffer,
         selectedDestination,
@@ -515,6 +519,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         bookActivityRedirect,
         setTab,
         setSelectedCategory,
+        setSelectedSubCategory,
         setSearchQuery,
         setLocation,
         openLocationModal,

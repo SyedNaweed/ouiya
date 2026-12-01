@@ -23,7 +23,7 @@ import {
   CheckCircle2, 
   ExternalLink 
 } from "lucide-react";
-import { getOffers, MOCK_BUSINESSES, Business, Offer } from "../lib/db";
+import { getOffers, getBusinessesFromFirebase, Business, Offer } from "../lib/db";
 
 export default function OfferDetailModal() {
   const { 
@@ -63,15 +63,17 @@ export default function OfferDetailModal() {
     setIsDescriptionExpanded(false);
     setClaimedCoupon(null);
 
-    // Find store business in MOCK_BUSINESSES or fallback
-    const shop = MOCK_BUSINESSES.find(b => 
-      (selectedOffer.shopId && b.id === selectedOffer.shopId) ||
-      b.name.toLowerCase().trim() === selectedOffer.businessName.toLowerCase().trim()
-    );
-    setStoreBusiness(shop || null);
-    if (shop?.comments) {
-      setLocalReviews(shop.comments);
-    }
+    // Find store business from live Firebase shops
+    getBusinessesFromFirebase().then((shops) => {
+      const shop = shops.find(b => 
+        (selectedOffer.shopId && b.id === selectedOffer.shopId) ||
+        b.name.toLowerCase().trim() === selectedOffer.businessName.toLowerCase().trim()
+      );
+      setStoreBusiness(shop || null);
+      if (shop?.comments) {
+        setLocalReviews(shop.comments);
+      }
+    });
 
     // Load offers matching this business
     getOffers().then((all) => {
@@ -190,15 +192,20 @@ export default function OfferDetailModal() {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 select-none">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 select-none">
       {/* Background Dim Backdrop */}
       <div 
         className="absolute inset-0 bg-black/85 backdrop-blur-md animate-fade-in"
         onClick={handleModalClose}
       />
 
-      {/* Main Modal Container (Styled exactly like Flutter App Screen 1:1) */}
-      <div className="relative bg-[#18181B] border border-zinc-800 w-full max-w-md sm:max-w-lg rounded-[32px] shadow-2xl z-10 max-h-[94vh] flex flex-col justify-between animate-scale-up text-white overflow-hidden">
+      {/* Main Modal Container (Styled like Flutter App Screen 1:1, Bottom-Sheet on mobile, Centered Modal on Tablet/Desktop) */}
+      <div className="relative bg-[#18181B] border-t sm:border border-zinc-800 w-full max-w-md sm:max-w-lg rounded-t-[28px] sm:rounded-[32px] shadow-2xl z-10 max-h-[92vh] sm:max-h-[90vh] flex flex-col justify-between animate-slide-up sm:animate-scale-up text-white overflow-hidden pb-[max(env(safe-area-inset-bottom),8px)] sm:pb-0">
+        
+        {/* Mobile Pull Handle Indicator */}
+        <div className="sm:hidden w-full flex justify-center pt-2.5 pb-1 shrink-0">
+          <div className="w-10 h-1 bg-zinc-600 rounded-full" />
+        </div>
         
         {/* ======================================================== */}
         {/* VIEW A: VOUCHER CLAIMED SUCCESS VIEW                    */}

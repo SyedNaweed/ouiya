@@ -1,6 +1,11 @@
 import { initializeApp, getApps, getApp } from "@firebase/app";
 import { getAnalytics, isSupported } from "@firebase/analytics";
-import { getFirestore } from "@firebase/firestore";
+import { 
+  getFirestore, 
+  initializeFirestore, 
+  persistentLocalCache, 
+  persistentMultipleTabManager 
+} from "@firebase/firestore";
 import { getAuth, GoogleAuthProvider } from "@firebase/auth";
 
 
@@ -17,7 +22,23 @@ const firebaseConfig = {
 
 // Initialize Firebase
 const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
-const db = getFirestore(app);
+
+let db: any;
+if (typeof window !== "undefined") {
+  try {
+    db = initializeFirestore(app, {
+      localCache: persistentLocalCache({
+        tabManager: persistentMultipleTabManager()
+      }),
+      experimentalForceLongPolling: true,
+    });
+  } catch {
+    db = getFirestore(app);
+  }
+} else {
+  db = getFirestore(app);
+}
+
 const auth = getAuth(app);
 const googleProvider = new GoogleAuthProvider();
 

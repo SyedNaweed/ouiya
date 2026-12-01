@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Star, MapPin, Heart, ShoppingBag, CheckCircle2, ArrowUpRight } from "lucide-react";
+import { Star, MapPin, Heart, Plus, Check, Store } from "lucide-react";
 import { Offer } from "../lib/db";
 import { useApp } from "../lib/AppContext";
 
@@ -15,21 +15,36 @@ const DEFAULT_OFFER_IMG = "https://images.unsplash.com/photo-1513104890138-7c749
 export default function OfferCard({ offer, onViewOffer }: OfferCardProps) {
   const { likedOffers, toggleOfferLike, addToCart } = useApp();
   const [imgSrc, setImgSrc] = useState(offer.businessLogo || DEFAULT_OFFER_IMG);
+  const [justAdded, setJustAdded] = useState(false);
   
   const isLiked = Boolean(likedOffers[offer.id]);
   const isSoldOut = (offer as any).isSoldOut || (offer as any).availableCount === 0;
 
   const originalPrice = offer.originalPrice || Math.round((offer.ouiyaPrice ?? 499) * 1.35);
   const discountedPrice = offer.ouiyaPrice ?? 499;
-  const savings = originalPrice - discountedPrice;
+  const savings = Math.max(0, originalPrice - discountedPrice);
+
+  const handleAdd = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (isSoldOut) return;
+    addToCart(offer);
+    setJustAdded(true);
+    setTimeout(() => setJustAdded(false), 1500);
+  };
+
+  // Extract clean short location (e.g. "42, Heritage Town" or "Heritage Town")
+  const shortLocation = (offer.location || "Heritage Town").split(",")[0].trim();
+
+  // Extract short reviews number (e.g. "24" from "24 reviews")
+  const reviewNum = (offer.reviewsCount || "45").replace(/\D/g, "") || "45";
 
   return (
     <div 
       onClick={() => onViewOffer(offer)}
-      className="group bg-white dark:bg-[#1E1E1E] border border-zinc-200/80 dark:border-[#27272A] rounded-2xl overflow-hidden shadow-xs hover:shadow-xl transition-all duration-300 flex flex-col h-full hover:-translate-y-1 relative cursor-pointer"
+      className="group bg-white dark:bg-[#1E1E1E] border border-zinc-200/90 dark:border-[#27272A] rounded-2xl overflow-hidden shadow-xs hover:shadow-md transition-all duration-300 flex flex-col h-full relative cursor-pointer select-none active:scale-[0.99]"
     >
-      {/* Product Image Container with Badges */}
-      <div className="relative h-44 sm:h-48 w-full bg-zinc-100 dark:bg-[#18181B] overflow-hidden flex items-center justify-center">
+      {/* Product Image Container with Native App Badges */}
+      <div className="relative aspect-4/3 w-full bg-zinc-100 dark:bg-[#18181B] overflow-hidden flex items-center justify-center">
         <img
           src={imgSrc}
           alt={offer.title}
@@ -39,119 +54,114 @@ export default function OfferCard({ offer, onViewOffer }: OfferCardProps) {
           }`}
         />
 
-        {/* Soft bottom image gradient for high-contrast presentation */}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent pointer-events-none" />
-
-        {/* Top-Left Discount Badge */}
-        <div className="absolute top-2.5 left-2.5 z-10">
-          <span className="bg-gradient-to-r from-[#FA0303] to-[#970202] text-white text-[10px] font-black uppercase px-2.5 py-1 rounded-lg shadow-sm tracking-tight inline-flex items-center gap-1">
+        {/* Top-Left Discount Badge matching Flutter App: ⚡ 40% OFF */}
+        <div className="absolute top-2 left-2 z-10">
+          <span className="bg-[#DC0101] text-white text-[10px] sm:text-[11px] font-black uppercase px-2 py-0.5 rounded-lg shadow-sm tracking-tight flex items-center gap-0.5">
+            <span className="text-amber-300">⚡</span>
             <span>{offer.discount || "25% OFF"}</span>
           </span>
         </div>
 
-        {/* Top-Right Wishlist Heart */}
+        {/* Top-Right Circular Wishlist Heart */}
         <button
           onClick={(e) => {
             e.stopPropagation();
             toggleOfferLike(offer.id);
           }}
-          className={`absolute top-2.5 right-2.5 z-10 w-8 h-8 rounded-full flex items-center justify-center backdrop-blur-md transition-all active:scale-90 shadow-sm cursor-pointer ${
+          className={`absolute top-2 right-2 z-10 w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center backdrop-blur-md transition-transform active:scale-90 shadow-sm cursor-pointer ${
             isLiked
               ? "bg-[#DC0101] text-white"
-              : "bg-white/85 dark:bg-black/60 text-zinc-700 dark:text-zinc-200 hover:text-[#DC0101] hover:bg-white"
+              : "bg-white/90 dark:bg-black/60 text-zinc-700 dark:text-zinc-200 hover:text-[#DC0101]"
           }`}
           title={isLiked ? "Remove from favourites" : "Save to favourites"}
         >
-          <Heart className={`w-4 h-4 ${isLiked ? "fill-current" : ""}`} />
+          <Heart className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${isLiked ? "fill-current" : ""}`} />
         </button>
+
+        {/* Bottom-Left Save Amount Badge matching Flutter App: SAVE ₹140 */}
+        {savings > 0 && (
+          <div className="absolute bottom-2 left-2 z-10">
+            <span className="bg-[#052e16]/90 border border-emerald-500/30 text-emerald-300 text-[9px] sm:text-[10px] font-black uppercase px-2 py-0.5 rounded-md shadow-xs backdrop-blur-xs tracking-tight">
+              SAVE ₹{savings}
+            </span>
+          </div>
+        )}
 
         {/* Sold out overlay tag */}
         {isSoldOut && (
           <div className="absolute inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-10">
-            <span className="bg-[#DC0101] text-white text-xs font-black uppercase tracking-widest px-3 py-1.5 rounded-xl shadow-lg border border-red-400">
+            <span className="bg-[#DC0101] text-white text-[11px] font-black uppercase tracking-widest px-3 py-1 rounded-xl shadow-lg border border-red-400">
               CLAIMED OUT
             </span>
           </div>
         )}
       </div>
 
-      {/* Content Body */}
-      <div className="p-3.5 sm:p-4 flex-1 flex flex-col justify-between space-y-3">
-        <div>
-          {/* Category & Rating Row */}
-          <div className="flex items-center justify-between gap-1 mb-1.5">
-            <span className="text-[10px] font-extrabold text-[#DC0101] dark:text-red-400 uppercase tracking-wider truncate">
-              {offer.category || "General"}
-            </span>
-            <div className="flex items-center gap-1 bg-emerald-600 text-white px-1.5 py-0.5 rounded-md text-[10px] font-black shrink-0 shadow-xs">
-              <Star className="w-3 h-3 fill-current" />
-              <span>{offer.rating || 4.5}</span>
-            </div>
-          </div>
-
-          {/* Store Name with Verified Icon */}
-          <div className="flex items-center gap-1">
-            <h4 className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 truncate">
-              {offer.businessName}
-            </h4>
-            <CheckCircle2 className="w-3 h-3 text-sky-500 shrink-0" />
-          </div>
-
+      {/* Content Body matching Mobile App Screenshots */}
+      <div className="p-2.5 sm:p-3 flex-1 flex flex-col justify-between space-y-2">
+        <div className="space-y-1">
           {/* Deal Title */}
-          <h3 className="text-sm font-bold text-zinc-900 dark:text-white line-clamp-1 group-hover:text-[#DC0101] transition-colors leading-snug mt-0.5">
+          <h3 className="text-xs sm:text-sm font-bold text-zinc-900 dark:text-white line-clamp-1 group-hover:text-[#DC0101] transition-colors leading-snug">
             {offer.title}
           </h3>
 
-          {/* Location / Distance Indicator */}
-          <div className="flex items-center gap-1 text-[11px] text-zinc-400 dark:text-zinc-500 mt-1 font-medium">
-            <MapPin className="w-3 h-3 text-[#DC0101] shrink-0" />
-            <span className="truncate">{offer.location || "Pondicherry"}</span>
+          {/* Store Name with Storefront icon */}
+          <div className="flex items-center gap-1 text-[11px] text-zinc-500 dark:text-zinc-400 font-medium truncate">
+            <Store className="w-3 h-3 text-zinc-400 shrink-0" />
+            <span className="truncate">{offer.businessName}</span>
           </div>
         </div>
 
-        {/* Pricing Row & Action Buttons */}
-        <div className="pt-2.5 border-t border-zinc-100 dark:border-[#27272A] flex items-center justify-between">
-          <div>
-            <div className="flex items-baseline gap-1.5">
-              <span className="text-base font-extrabold text-zinc-900 dark:text-white tracking-tight">
+        <div className="space-y-2 pt-1 border-t border-zinc-100 dark:border-[#27272A]">
+          {/* Pricing Row with + ADD Button */}
+          <div className="flex items-center justify-between gap-1.5">
+            <div className="flex items-baseline gap-1.5 shrink-0">
+              <span className="text-sm sm:text-base font-extrabold text-[#DC0101] dark:text-[#FA0303] tracking-tight">
                 ₹{discountedPrice}
               </span>
               {originalPrice > discountedPrice && (
-                <span className="text-xs text-zinc-400 line-through font-medium">
+                <span className="text-[11px] text-zinc-400 line-through font-medium">
                   ₹{originalPrice}
                 </span>
               )}
             </div>
-            {savings > 0 && (
-              <span className="text-[9.5px] font-bold text-emerald-600 dark:text-emerald-400 block">
-                Save ₹{savings}
-              </span>
-            )}
+
+            {/* Native App + ADD Button */}
+            <button
+              onClick={handleAdd}
+              disabled={isSoldOut}
+              className={`font-black text-[11px] sm:text-xs px-2.5 sm:px-3 py-1 rounded-lg transition-all active:scale-95 cursor-pointer shadow-xs flex items-center gap-1 shrink-0 ${
+                justAdded 
+                  ? "bg-emerald-600 text-white" 
+                  : "bg-[#DC0101] hover:bg-red-700 text-white"
+              } disabled:opacity-50`}
+            >
+              {justAdded ? (
+                <>
+                  <Check className="w-3 h-3" />
+                  <span>ADDED</span>
+                </>
+              ) : (
+                <>
+                  <Plus className="w-3 h-3" />
+                  <span>ADD</span>
+                </>
+              )}
+            </button>
           </div>
 
-          <div className="flex items-center gap-1.5">
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                addToCart(offer);
-              }}
-              disabled={isSoldOut}
-              className="p-2 rounded-xl bg-zinc-100 dark:bg-[#27272A] hover:bg-[#DC0101] hover:text-white text-zinc-700 dark:text-zinc-200 transition-all cursor-pointer disabled:opacity-50 active:scale-95 shadow-2xs"
-              title="Add to Cart"
-            >
-              <ShoppingBag className="w-3.5 h-3.5" />
-            </button>
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                onViewOffer(offer);
-              }}
-              disabled={isSoldOut}
-              className="bg-[#DC0101] hover:bg-[#B91C1C] text-white text-xs font-bold px-3 py-1.5 rounded-xl shadow-xs transition-all active:scale-95 cursor-pointer disabled:opacity-50 flex items-center gap-1"
-            >
-              <span>{isSoldOut ? "Claimed" : "View"}</span>
-              <ArrowUpRight className="w-3 h-3" />
-            </button>
+          {/* Rating & Short Address Row */}
+          <div className="flex items-center justify-between text-[10px] sm:text-[10.5px] font-medium pt-0.5">
+            <div className="inline-flex items-center gap-1 bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-400 px-1.5 py-0.5 rounded-md font-bold shrink-0">
+              <Star className="w-2.5 h-2.5 fill-current text-amber-500" />
+              <span>{offer.rating || 4.5}</span>
+              <span className="text-amber-600/70 dark:text-amber-400/70 font-medium">({reviewNum})</span>
+            </div>
+
+            <div className="flex items-center gap-0.5 text-zinc-400 dark:text-zinc-500 truncate max-w-[100px] sm:max-w-[120px]">
+              <MapPin className="w-2.5 h-2.5 text-[#DC0101] shrink-0" />
+              <span className="truncate">{shortLocation}</span>
+            </div>
           </div>
         </div>
       </div>

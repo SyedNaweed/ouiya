@@ -17,7 +17,9 @@ import {
   X,
   Compass,
   Grid,
-  Home
+  Home,
+  ArrowLeft,
+  Heart
 } from "lucide-react";
 import { useApp } from "../lib/AppContext";
 import ThemeToggle from "./ThemeToggle";
@@ -35,7 +37,11 @@ export default function Navbar() {
     location,
     openLocationModal,
     searchQuery,
-    setSearchQuery
+    setSearchQuery,
+    selectedCategory,
+    selectedSubCategory,
+    setSelectedCategory,
+    setSelectedSubCategory
   } = useApp();
 
   const [isScrolled, setIsScrolled] = useState(false);
@@ -296,71 +302,151 @@ export default function Navbar() {
             </div>
           </div>
 
-          {/* MOBILE HEADER (Matches Mobile App _AnimatedHeaderBar) */}
-          <div className="md:hidden py-2.5 space-y-2">
+          {/* MOBILE HEADER (Matches Mobile App Screenshot 4 & App Bar) */}
+          <div className="md:hidden py-2 space-y-2">
             
-            {/* Mobile Row 1: Location + Profile Avatar & Notifications */}
-            <div className="flex items-center justify-between">
-              
-              {/* Location selector */}
-              <button
-                onClick={() => openLocationModal(false)}
-                className="flex items-center gap-1.5 text-left text-white cursor-pointer"
-              >
-                <MapPin className="w-4 h-4 text-white shrink-0" />
-                <div className="leading-tight">
-                  <div className="flex items-center gap-1">
-                    <span className="text-sm font-extrabold tracking-tight truncate max-w-[190px]">
-                      {location.split(",")[0] || "Pondicherry"}
-                    </span>
-                    <ChevronDown className="w-3.5 h-3.5 opacity-90" />
-                  </div>
-                  <span className="text-[10px] text-white/85 font-medium block">
-                    Pondicherry
-                  </span>
+            {selectedCategory && selectedCategory !== "All" ? (
+              /* Category Mode: Matches Mobile App Screenshots 4 & 5 (Food • Cafe with Back Arrow & Actions) */
+              <div className="flex items-center justify-between gap-2 h-9">
+                <div className="flex items-center gap-2.5 truncate">
+                  <button
+                    onClick={() => {
+                      if (selectedSubCategory && selectedSubCategory !== "All") {
+                        setSelectedSubCategory("All");
+                      } else {
+                        setSelectedCategory("All");
+                      }
+                    }}
+                    className="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center shrink-0 transition-transform active:scale-95 cursor-pointer"
+                    title="Back to All Deals"
+                  >
+                    <ArrowLeft className="w-4 h-4" />
+                  </button>
+                  <h1 className="text-base font-extrabold text-white tracking-tight truncate">
+                    {selectedSubCategory && selectedSubCategory !== "All"
+                      ? `${selectedCategory} • ${selectedSubCategory}`
+                      : selectedCategory}
+                  </h1>
                 </div>
-              </button>
 
-              {/* Right: Notifications & Profile */}
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={toggleDrawer}
-                  className="w-8 h-8 rounded-full bg-white/20 border border-white/30 flex items-center justify-center text-white"
-                  title="Notifications"
-                >
-                  <Bell className="w-4 h-4" />
-                </button>
+                <div className="flex items-center gap-2 shrink-0">
+                  {/* Wishlist Heart matching Flutter App */}
+                  <button
+                    onClick={() => {
+                      // Scroll to saved/liked section
+                      const el = document.getElementById("offers-feed-section");
+                      el?.scrollIntoView({ behavior: "smooth" });
+                    }}
+                    className="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center transition-transform active:scale-95"
+                    title="Wishlist"
+                  >
+                    <Heart className="w-4 h-4" />
+                  </button>
 
-                <button
-                  onClick={user ? toggleDrawer : openAuthModal}
-                  className="w-8 h-8 rounded-full bg-white/20 border border-white/30 flex items-center justify-center text-white overflow-hidden"
-                  title="Account"
-                >
-                  {user?.photoURL ? (
-                    <img src={user.photoURL} alt="User" className="w-full h-full object-cover" />
-                  ) : (
-                    <UserIcon className="w-4 h-4" />
-                  )}
-                </button>
+                  {/* Cart with count badge */}
+                  <button
+                    onClick={() => { setTab("cart"); if (pathname !== "/") router.push("/"); }}
+                    className="relative w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center transition-transform active:scale-95"
+                    title="View Cart"
+                  >
+                    <ShoppingBag className="w-4 h-4" />
+                    {totalCartCount > 0 && (
+                      <span className="absolute -top-1 -right-1 bg-amber-300 text-zinc-950 text-[9px] font-black rounded-full h-4 w-4 flex items-center justify-center border-2 border-[#DC0101] animate-pulse">
+                        {totalCartCount}
+                      </span>
+                    )}
+                  </button>
+                </div>
               </div>
-            </div>
+            ) : (
+              /* Home Mode: Brand Logo + Location + Actions */
+              <div className="flex items-center justify-between gap-2 h-9">
+                {/* Left: Brand Logo */}
+                <Link 
+                  href="/" 
+                  onClick={() => setTab("home")} 
+                  className="flex items-center gap-1.5 shrink-0 group"
+                >
+                  <div className="w-8 h-8 rounded-xl bg-white/15 border border-white/25 p-1 flex items-center justify-center shadow-xs">
+                    <img
+                      src="/assets/icons/Logo.png"
+                      alt="Ouiya"
+                      className="w-full h-full object-contain filter drop-shadow-xs"
+                    />
+                  </div>
+                  <div className="leading-tight">
+                    <span className="text-base font-black tracking-tight text-white block">
+                      ouiya<span className="text-amber-300">.</span>
+                    </span>
+                  </div>
+                </Link>
 
-            {/* Mobile Row 2: Search Bar Pill */}
+                {/* Center: Location badge */}
+                <button
+                  onClick={() => openLocationModal(false)}
+                  className="flex items-center gap-1 bg-black/20 hover:bg-black/30 border border-white/20 rounded-full px-2.5 py-1 text-white cursor-pointer max-w-[140px] truncate"
+                >
+                  <MapPin className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                  <span className="text-[11px] font-extrabold tracking-tight truncate">
+                    {location.split(",")[0] || "Pondicherry"}
+                  </span>
+                  <ChevronDown className="w-3 h-3 opacity-80 shrink-0" />
+                </button>
+
+                {/* Right: Theme, Cart & Menu */}
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <ThemeToggle />
+
+                  {/* Cart with count badge */}
+                  <button
+                    onClick={() => { setTab("cart"); if (pathname !== "/") router.push("/"); }}
+                    className="relative w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 border border-white/20 text-white flex items-center justify-center transition-transform active:scale-95"
+                    title="View Cart"
+                  >
+                    <ShoppingBag className="w-4 h-4" />
+                    {totalCartCount > 0 && (
+                      <span className="absolute -top-1 -right-1 bg-amber-300 text-zinc-950 text-[9px] font-black rounded-full h-4 w-4 flex items-center justify-center border-2 border-[#DC0101] animate-pulse">
+                        {totalCartCount}
+                      </span>
+                    )}
+                  </button>
+
+                  {/* Profile / Menu button */}
+                  <button
+                    onClick={toggleDrawer}
+                    className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 border border-white/20 flex items-center justify-center text-white overflow-hidden transition-transform active:scale-95"
+                    title="Menu"
+                  >
+                    {user?.photoURL ? (
+                      <img src={user.photoURL} alt="User" className="w-full h-full object-cover" />
+                    ) : (
+                      <Menu className="w-4 h-4" />
+                    )}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Mobile Row 2: Search Bar Pill (Matching Mobile App Rounded Search Pill) */}
             <form onSubmit={handleSearchSubmit} className="relative">
-              <div className="flex items-center bg-white dark:bg-[#1e1e1e] rounded-full shadow-md px-3.5 py-2">
-                <Search className="w-4 h-4 text-zinc-400 shrink-0 mr-2" />
+              <div className="flex items-center bg-white dark:bg-[#1e1e1e] rounded-full shadow-md px-3.5 py-1.5 border border-white/20 dark:border-zinc-800">
+                <Search className="w-3.5 h-3.5 text-zinc-400 shrink-0 mr-2" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search for offers, stores & products..."
+                  placeholder={
+                    selectedCategory && selectedCategory !== "All"
+                      ? `Search offers in ${selectedCategory}...`
+                      : "Search offers, stores & products..."
+                  }
                   className="w-full bg-transparent text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 text-xs font-medium focus:outline-none"
                 />
                 <button
                   type="button"
                   onClick={handleVoiceSearch}
-                  className={`p-1 rounded-full shrink-0 ml-1 ${
-                    voiceActive ? "bg-red-500 text-white animate-pulse" : "bg-red-50 text-[#DC0101]"
+                  className={`p-1 rounded-full shrink-0 ml-1 transition-colors ${
+                    voiceActive ? "bg-red-500 text-white animate-pulse" : "bg-red-50 dark:bg-zinc-800 text-[#DC0101]"
                   }`}
                   title="Voice Search"
                 >

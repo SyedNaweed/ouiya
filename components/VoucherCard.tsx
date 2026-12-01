@@ -1,14 +1,15 @@
 "use client";
 
 import React, { useState } from "react";
-import { Ticket, Copy, Check } from "lucide-react";
+import { Check, Copy } from "lucide-react";
 
 interface VoucherCardProps {
   storeName: string;
   discountText: string;
   conditionText: string;
   promoCode: string;
-  gradient: string;
+  gradient?: string;
+  gradientColors?: [string, string];
   onSelectStore?: () => void;
 }
 
@@ -17,8 +18,9 @@ export default function VoucherCard({
   discountText,
   conditionText,
   promoCode,
-  gradient,
-  onSelectStore
+  gradient = "from-[#880000] to-[#DC0101]",
+  gradientColors,
+  onSelectStore,
 }: VoucherCardProps) {
   const [copied, setCopied] = useState(false);
 
@@ -29,58 +31,75 @@ export default function VoucherCard({
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const bgStyle = gradientColors
+    ? { background: `linear-gradient(135deg, ${gradientColors[0]}, ${gradientColors[1]})` }
+    : undefined;
+
   return (
     <div
-      onClick={onSelectStore}
-      className={`relative rounded-2xl p-4 sm:p-5 text-white shadow-md hover:shadow-xl transition-all duration-300 cursor-pointer overflow-hidden flex flex-col justify-between min-h-[150px] ${gradient} group`}
+      onClick={handleCopy}
+      style={bgStyle}
+      className={`relative w-full max-w-[340px] sm:max-w-none rounded-2xl p-0 text-white shadow-md hover:shadow-lg transition-all duration-300 cursor-pointer select-none overflow-hidden active:scale-[0.99] group shrink-0 ${
+        !gradientColors ? `bg-gradient-to-br ${gradient}` : ""
+      }`}
     >
-      {/* Semi-circular ticket cutouts on left and right */}
-      <div className="absolute -left-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-[#F7F7F7] dark:bg-[#18181B] z-10" />
-      <div className="absolute -right-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-[#F7F7F7] dark:bg-[#18181B] z-10" />
+      {/* ── Top & Bottom Circular Ticket Cutouts matching Flutter _VoucherCard ── */}
+      <div className="absolute -top-2 right-[90px] sm:right-[96px] w-4 h-4 rounded-full bg-[#F7F7F7] dark:bg-[#18181B] z-20 pointer-events-none shadow-inner" />
+      <div className="absolute -bottom-2 right-[90px] sm:right-[96px] w-4 h-4 rounded-full bg-[#F7F7F7] dark:bg-[#18181B] z-20 pointer-events-none shadow-inner" />
 
-      {/* Decorative dashed dividing line */}
-      <div className="absolute left-4 right-4 top-1/2 border-b border-white/20 border-dashed pointer-events-none" />
+      <div className="flex items-center h-[115px] sm:h-[120px] px-3.5 sm:px-4 py-2.5">
+        {/* ── Left Column: Store + Discount + Details ── */}
+        <div className="flex-1 min-w-0 pr-2 flex flex-col justify-center space-y-1">
+          {/* Store Name Badge */}
+          <div className="inline-block self-start">
+            <span className="bg-white/20 text-white text-[9.5px] font-bold px-2 py-0.5 rounded-sm line-clamp-1 backdrop-blur-xs">
+              {storeName}
+            </span>
+          </div>
 
-      {/* Top half */}
-      <div className="space-y-1 z-10">
-        <div className="flex items-center justify-between">
-          <span className="text-[10px] font-black uppercase tracking-wider bg-black/25 px-2 py-0.5 rounded-full backdrop-blur-xs">
-            {storeName}
-          </span>
-          <Ticket className="w-4 h-4 opacity-75" />
+          {/* Discount Headline */}
+          <h4 className="text-white text-base sm:text-lg font-black tracking-tight leading-tight line-clamp-1 drop-shadow-xs">
+            {discountText}
+          </h4>
+
+          {/* Condition Text */}
+          <p className="text-white/85 text-[9px] sm:text-[10px] font-medium line-clamp-1 leading-snug">
+            {conditionText}
+          </p>
         </div>
-        <h4 className="text-xl font-black tracking-tight drop-shadow-sm">
-          {discountText}
-        </h4>
-        <p className="text-[10px] text-white/80 font-medium">
-          {conditionText}
-        </p>
-      </div>
 
-      {/* Bottom half */}
-      <div className="pt-5 flex items-center justify-between z-10">
-        <div className="bg-black/30 border border-white/25 backdrop-blur-sm rounded-xl px-3 py-1 flex items-center gap-1.5">
-          <span className="text-xs font-mono font-black tracking-widest text-yellow-300">
+        {/* ── Vertical Dotted Divider at the Ticket Perforation ── */}
+        <div className="h-14 border-r border-dashed border-white/35 mr-3 sm:mr-3.5 shrink-0" />
+
+        {/* ── Right Column: Promo Code & Copy button ── */}
+        <div className="w-[74px] sm:w-[80px] shrink-0 flex flex-col items-center justify-center space-y-1.5">
+          {/* White Promo Code Pill */}
+          <div className="w-full bg-white text-zinc-950 font-black text-[10.5px] tracking-wider py-1 px-1.5 rounded-md text-center shadow-xs truncate">
             {promoCode}
-          </span>
-        </div>
+          </div>
 
-        <button
-          onClick={handleCopy}
-          className="bg-white text-zinc-900 font-black text-[11px] px-3 py-1.5 rounded-xl shadow-sm hover:bg-white/90 active:scale-95 transition-all flex items-center gap-1 cursor-pointer"
-        >
-          {copied ? (
-            <>
-              <Check className="w-3.5 h-3.5 text-emerald-600" />
-              <span>Copied!</span>
-            </>
-          ) : (
-            <>
-              <Copy className="w-3.5 h-3.5" />
-              <span>Copy</span>
-            </>
-          )}
-        </button>
+          {/* Interactive COPY Pill Button */}
+          <button
+            onClick={handleCopy}
+            className={`w-full py-0.5 px-2 rounded-full border text-[8.5px] font-black uppercase tracking-wider flex items-center justify-center gap-1 transition-all active:scale-95 cursor-pointer ${
+              copied
+                ? "bg-emerald-500 border-emerald-400 text-white"
+                : "bg-white/25 hover:bg-white/35 border-white/50 text-white"
+            }`}
+          >
+            {copied ? (
+              <>
+                <Check className="w-2.5 h-2.5 stroke-[3]" />
+                <span>COPIED</span>
+              </>
+            ) : (
+              <>
+                <Copy className="w-2.5 h-2.5" />
+                <span>COPY</span>
+              </>
+            )}
+          </button>
+        </div>
       </div>
     </div>
   );

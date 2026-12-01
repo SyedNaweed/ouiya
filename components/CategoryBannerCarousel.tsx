@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { AppBanner, getCategoryBannersFromFirebase, getOffers, Offer, DEFAULT_CATEGORY_BANNERS, normalizeCategory } from "../lib/db";
+import { AppBanner, getCategoryBannersFromFirebase, getBannersFromFirebase, getOffers, Offer, normalizeCategory } from "../lib/db";
 import { useApp } from "../lib/AppContext";
 import { ChevronLeft, ChevronRight, Sparkles } from "lucide-react";
 
@@ -11,22 +11,29 @@ interface CategoryBannerCarouselProps {
   onSelectBannerOffer?: (offerId: string) => void;
 }
 
-const getInitialCategoryBanner = (cId?: string, cName?: string): AppBanner[] => {
-  const norm = normalizeCategory(cId || cName || "").toLowerCase().replace(/[\s_]+/g, "_");
-  const meta = DEFAULT_CATEGORY_BANNERS[norm] || DEFAULT_CATEGORY_BANNERS["all"] || DEFAULT_CATEGORY_BANNERS["accommodation"];
-  return [{
-    id: `default_banner_${norm || "all"}`,
-    imageUrl: meta.imageUrl,
-    title: meta.title,
-    subtitle: meta.subtitle,
-    targetOfferId: "",
-    targetShopId: "",
-    isActive: true,
-    targetScreen: "category",
-    categoryId: norm || "all",
-    categoryName: norm || "all"
-  }];
-};
+const DEFAULT_HOME_BANNERS: AppBanner[] = [
+  {
+    id: "banner-hero-1",
+    title: "Exclusive Pondicherry Deals",
+    subtitle: "Up to 50% OFF at Heritage Bistros, Resorts & Rentals",
+    imageUrl: "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=1200&auto=format&fit=crop&q=80",
+    isActive: true
+  },
+  {
+    id: "banner-hero-2",
+    title: "Pondicherry Food Festival",
+    subtitle: "French Bakeries, Woodfired Pizza & Artisan Cafes",
+    imageUrl: "https://images.unsplash.com/photo-1513104890138-7c749659a591?w=1200&auto=format&fit=crop&q=80",
+    isActive: true
+  },
+  {
+    id: "banner-hero-3",
+    title: "Coastal Escapes & Heritage Stays",
+    subtitle: "Beachside Villas & Luxury Boutique Hotels in White Town",
+    imageUrl: "https://images.unsplash.com/photo-1566073771259-6a8506099945?w=1200&auto=format&fit=crop&q=80",
+    isActive: true
+  }
+];
 
 export default function CategoryBannerCarousel({
   categoryId,
@@ -34,20 +41,37 @@ export default function CategoryBannerCarousel({
   onSelectBannerOffer,
 }: CategoryBannerCarouselProps) {
   const { openOfferDetails, openShopDetails, setSelectedCategory, setTab, selectedCategory } = useApp();
-  const [banners, setBanners] = useState<AppBanner[]>(() => getInitialCategoryBanner(categoryId, categoryName));
+  const [banners, setBanners] = useState<AppBanner[]>(DEFAULT_HOME_BANNERS);
   const [currentIndex, setCurrentIndex] = useState(0);
 
   useEffect(() => {
     let isMounted = true;
-    // Set instant fallback banner first (0ms latency, zero flash)
-    setBanners(getInitialCategoryBanner(categoryId, categoryName));
     setCurrentIndex(0);
 
-    getCategoryBannersFromFirebase(categoryId, categoryName).then((data) => {
-      if (isMounted && data && data.length > 0) {
-        setBanners(data);
-      }
-    });
+    const isAll = !categoryId || ["all", "all deals", "all categories"].includes((categoryId || "").toLowerCase().trim());
+
+    if (isAll) {
+      getBannersFromFirebase().then((data) => {
+        if (isMounted) {
+          if (data && data.length > 0) {
+            setBanners(data);
+          } else {
+            setBanners(DEFAULT_HOME_BANNERS);
+          }
+        }
+      });
+    } else {
+      getCategoryBannersFromFirebase(categoryId, categoryName).then((data) => {
+        if (isMounted) {
+          if (data && data.length > 0) {
+            setBanners(data);
+          } else {
+            setBanners(DEFAULT_HOME_BANNERS);
+          }
+        }
+      });
+    }
+
     return () => {
       isMounted = false;
     };
@@ -148,12 +172,15 @@ export default function CategoryBannerCarousel({
     <div className="relative w-full rounded-3xl overflow-hidden shadow-xl border border-border-main group bg-surface-elevated">
       {/* Active Slide Image */}
       <div 
-        className="relative h-44 sm:h-52 md:h-60 w-full overflow-hidden cursor-pointer"
+        className="relative h-40 sm:h-48 md:h-56 lg:h-64 w-full overflow-hidden cursor-pointer"
         onClick={handleBannerClick}
       >
         <img
-          src={currentBanner.imageUrl || "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=800"}
+          src={currentBanner.imageUrl || "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=1200&auto=format&fit=crop&q=80"}
           alt={currentBanner.title || "Category Banner"}
+          onError={(e) => {
+            (e.currentTarget as HTMLImageElement).src = "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=1200&auto=format&fit=crop&q=80";
+          }}
           className="w-full h-full object-cover transition-all duration-700 ease-out"
         />
 
