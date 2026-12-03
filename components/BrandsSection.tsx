@@ -7,8 +7,10 @@ import {
   Business,
   getBrandsFromFirebase,
   getBusinessesFromFirebase,
+  getOffers,
   normalizeCategory,
 } from "../lib/db";
+import { searchOffers, searchBusinesses } from "../lib/searchMatcher";
 import { useApp } from "../lib/AppContext";
 
 interface BrandsSectionProps {
@@ -102,37 +104,51 @@ export default function BrandsSection({
 
     const bizIds = Array.isArray(brand.businessIds) ? brand.businessIds : [];
 
-    if (bizIds.length > 0) {
-      setLoadingShops(true);
-      try {
-        const allBusinesses = await getBusinessesFromFirebase();
-        const matched = allBusinesses.filter((b) => bizIds.includes(b.id));
+    setLoadingShops(true);
+    try {
+      const allBusinesses = await getBusinessesFromFirebase();
+      let matched = bizIds.length > 0
+        ? allBusinesses.filter((b) => bizIds.includes(b.id))
+        : [];
 
-        if (matched.length === 1) {
-          setLoadingShops(false);
-          openShopDetails(matched[0].id);
-          return;
-        }
-
-        if (matched.length > 1) {
-          setBrandShops(matched);
-          setSelectedBrandForShops(brand);
-          setLoadingShops(false);
-          return;
-        }
-      } catch {
-        // Fall through to category + search filter
-      } finally {
-        setLoadingShops(false);
+      if (matched.length === 0 && brand.name) {
+        matched = searchBusinesses(allBusinesses, brand.name);
       }
-    }
 
-    if (brand.categoryId) {
-      const normalized = normalizeCategory(brand.categoryId);
-      if (normalized) setSelectedCategory(normalized);
+      if (matched.length === 1) {
+        setLoadingShops(false);
+        openShopDetails(matched[0].id);
+        return;
+      }
+
+      if (matched.length > 1) {
+        setBrandShops(matched);
+        setSelectedBrandForShops(brand);
+        setLoadingShops(false);
+        return;
+      }
+
+      const allOffers = await getOffers();
+      const matchedOffers = brand.name ? searchOffers(allOffers, brand.name) : [];
+
+      if (brand.categoryId) {
+        const normalized = normalizeCategory(brand.categoryId);
+        if (normalized) setSelectedCategory(normalized);
+      }
+
+      setSearchQuery(matchedOffers.length > 0 ? brand.name : "");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    } catch {
+      if (brand.categoryId) {
+        const normalized = normalizeCategory(brand.categoryId);
+        if (normalized) setSelectedCategory(normalized);
+      }
+      setSearchQuery("");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } finally {
+      setLoadingShops(false);
     }
-    setSearchQuery(brand.name);
-    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   if (loading && liveBrands.length === 0) {
