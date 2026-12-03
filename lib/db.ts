@@ -1809,6 +1809,18 @@ let cachedCategories: Category[] = OFFICIAL_CATEGORIES;
 let lastCategoriesFetchTimestamp = 0;
 const CAT_CACHE_EXPIRY = 60000;
 
+if (typeof window !== "undefined") {
+  try {
+    const savedCats = localStorage.getItem("ouiya_cached_categories");
+    if (savedCats) {
+      const parsed = JSON.parse(savedCats);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        cachedCategories = parsed;
+      }
+    }
+  } catch {}
+}
+
 export const getCategoriesFromFirebase = async (): Promise<Category[]> => {
   const now = Date.now();
   if (cachedCategories && cachedCategories.length > 0 && now - lastCategoriesFetchTimestamp < CAT_CACHE_EXPIRY) {
@@ -1818,7 +1830,7 @@ export const getCategoriesFromFirebase = async (): Promise<Category[]> => {
   const liveCategories: Category[] = [];
 
   try {
-    const querySnapshot = await withTimeout(getDocs(collection(db, "categories")), 5000, null as any);
+    const querySnapshot = await withTimeout(getDocs(collection(db, "categories")), 15000, null as any);
     if (querySnapshot && querySnapshot.forEach) {
       querySnapshot.forEach((doc: any) => {
         const data = doc.data();
@@ -1836,7 +1848,7 @@ export const getCategoriesFromFirebase = async (): Promise<Category[]> => {
         liveCategories.push({
           id: doc.id,
           name: catTitle,
-          iconName: data.icon || data.imageUrl || resolveCategoryIcon(catTitle) || "https://firebasestorage.googleapis.com/v0/b/oandd-116b5.firebasestorage.app/o/categories%2F1795269368817_icons8-accomodation-50.png?alt=media&token=ecb02e7a-6459-4452-beba-19492fb42a2b",
+          iconName: resolveCategoryIcon(catTitle) || data.icon || data.imageUrl || "/assets/category_icons/cat_accommodation.png",
           offersCount: data.offersCount || data.offerCount || 0,
           subcategories: subcats,
           subcategoriesData: subData
@@ -1847,6 +1859,11 @@ export const getCategoriesFromFirebase = async (): Promise<Category[]> => {
     if (liveCategories.length > 0) {
       cachedCategories = liveCategories;
       lastCategoriesFetchTimestamp = now;
+      if (typeof window !== "undefined") {
+        try {
+          localStorage.setItem("ouiya_cached_categories", JSON.stringify(liveCategories));
+        } catch {}
+      }
       return liveCategories;
     }
     return cachedCategories;
