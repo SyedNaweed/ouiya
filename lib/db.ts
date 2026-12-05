@@ -1809,50 +1809,66 @@ let cachedCategories: Category[] = OFFICIAL_CATEGORIES;
 let lastCategoriesFetchTimestamp = 0;
 const CAT_CACHE_EXPIRY = 60000;
 
+if (typeof window !== "undefined") {
+  try {
+    const savedCats = localStorage.getItem("ouiya_cached_categories");
+    if (savedCats) {
+      const parsed = JSON.parse(savedCats);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        cachedCategories = parsed;
+      }
+    }
+  } catch {}
+}
+
 export const getCategoriesFromFirebase = async (): Promise<Category[]> => {
   const now = Date.now();
   if (cachedCategories && cachedCategories.length > 0 && now - lastCategoriesFetchTimestamp < CAT_CACHE_EXPIRY) {
     return cachedCategories;
   }
 
-  // Always preserve the 11 official mobile app categories and icons as primary,
-  // enriching subcategories from Firestore when matching docs exist.
+  const liveCategories: Category[] = [];
+
   try {
-    const querySnapshot = await withTimeout(getDocs(collection(db, "categories")), 5000, null as any);
+    const querySnapshot = await withTimeout(getDocs(collection(db, "categories")), 15000, null as any);
     if (querySnapshot && querySnapshot.forEach) {
-      const firestoreByKey = new Map<string, any>();
       querySnapshot.forEach((doc: any) => {
         const data = doc.data();
-        const normId = (doc.id || "").toLowerCase().replace(/[^a-z0-9]/g, "");
-        const normTitle = (data.title || data.name || "").toLowerCase().replace(/[^a-z0-9]/g, "");
-        if (normId) firestoreByKey.set(normId, data);
-        if (normTitle) firestoreByKey.set(normTitle, data);
+        const catTitle = (data.title || data.name || doc.id).trim();
+        if (!catTitle) return;
+
+        const subcats = Array.isArray(data.subcategories) && data.subcategories.length > 0
+          ? data.subcategories
+          : Array.isArray(data.subcategoriesData) && data.subcategoriesData.length > 0
+            ? data.subcategoriesData.map((s: any) => typeof s === "string" ? s : (s.title || s.name || "")).filter(Boolean)
+            : [];
+
+        const subData = Array.isArray(data.subcategoriesData) ? data.subcategoriesData : undefined;
+
+        liveCategories.push({
+          id: doc.id,
+          name: catTitle,
+          iconName: data.icon || data.imageUrl || resolveCategoryIcon(catTitle) || "/assets/category_icons/cat_accommodation.png",
+          offersCount: data.offersCount || data.offerCount || 0,
+          subcategories: subcats,
+          subcategoriesData: subData
+        });
       });
-
-      const merged = OFFICIAL_CATEGORIES.map((cat) => {
-        const keyId = cat.id.toLowerCase().replace(/[^a-z0-9]/g, "");
-        const keyName = cat.name.toLowerCase().replace(/[^a-z0-9]/g, "");
-        const fsData = firestoreByKey.get(keyId) || firestoreByKey.get(keyName);
-        if (!fsData) return cat;
-
-        const fsSubs = Array.isArray(fsData.subcategories) && fsData.subcategories.length > 0
-          ? fsData.subcategories
-          : cat.subcategories;
-
-        return {
-          ...cat,
-          offersCount: fsData.offersCount || fsData.offerCount || cat.offersCount,
-          subcategories: fsSubs,
-        };
-      });
-
-      cachedCategories = merged;
-      lastCategoriesFetchTimestamp = now;
-      return merged;
     }
-    return OFFICIAL_CATEGORIES;
+
+    if (liveCategories.length > 0) {
+      cachedCategories = liveCategories;
+      lastCategoriesFetchTimestamp = now;
+      if (typeof window !== "undefined") {
+        try {
+          localStorage.setItem("ouiya_cached_categories", JSON.stringify(liveCategories));
+        } catch {}
+      }
+      return liveCategories;
+    }
+    return cachedCategories;
   } catch {
-    return OFFICIAL_CATEGORIES;
+    return cachedCategories;
   }
 };
 
