@@ -101,29 +101,29 @@ export default function OfferCard({ offer, onViewOffer }: OfferCardProps) {
       </div>
 
       {/* Content Body matching Mobile App Screenshots */}
-      <div className="p-2.5 sm:p-3 flex-1 flex flex-col justify-between space-y-2">
+      <div className="p-3 flex-1 flex flex-col justify-between space-y-2.5">
         <div className="space-y-1">
           {/* Deal Title */}
-          <h3 className="text-xs sm:text-sm font-bold text-zinc-900 dark:text-white line-clamp-1 group-hover:text-[#DC0101] transition-colors leading-snug">
+          <h3 className="text-[13.5px] sm:text-sm font-extrabold text-zinc-900 line-clamp-2 group-hover:text-[#DC0101] transition-colors leading-snug">
             {offer.title}
           </h3>
 
           {/* Store Name with Storefront icon */}
-          <div className="flex items-center gap-1 text-[11px] text-zinc-500 dark:text-zinc-400 font-medium truncate">
-            <Store className="w-3 h-3 text-zinc-400 shrink-0" />
+          <div className="flex items-center gap-1.5 text-[11.5px] sm:text-xs text-zinc-600 font-medium truncate">
+            <Store className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
             <span className="truncate">{offer.businessName}</span>
           </div>
         </div>
 
-        <div className="space-y-2 pt-1 border-t border-zinc-100 dark:border-[#27272A]">
+        <div className="space-y-2 pt-2 border-t border-zinc-100">
           {/* Pricing Row with + ADD Button */}
           <div className="flex items-center justify-between gap-1.5">
             <div className="flex items-baseline gap-1.5 shrink-0">
-              <span className="text-sm sm:text-base font-extrabold text-[#DC0101] dark:text-[#FA0303] tracking-tight">
+              <span className="text-[15px] sm:text-base font-black text-[#DC0101] tracking-tight">
                 ₹{discountedPrice}
               </span>
               {originalPrice > discountedPrice && (
-                <span className="text-[11px] text-zinc-400 line-through font-medium">
+                <span className="text-xs text-zinc-400 line-through font-medium">
                   ₹{originalPrice}
                 </span>
               )}
@@ -133,7 +133,7 @@ export default function OfferCard({ offer, onViewOffer }: OfferCardProps) {
             <button
               onClick={handleAdd}
               disabled={isSoldOut}
-              className={`font-black text-[11px] sm:text-xs px-2.5 sm:px-3 py-1 rounded-lg transition-all active:scale-95 cursor-pointer shadow-xs flex items-center gap-1 shrink-0 ${
+              className={`font-black text-xs px-3 py-1.5 rounded-lg transition-all active:scale-95 cursor-pointer shadow-xs flex items-center gap-1 shrink-0 ${
                 justAdded 
                   ? "bg-emerald-600 text-white" 
                   : "bg-[#DC0101] hover:bg-red-700 text-white"
@@ -141,28 +141,28 @@ export default function OfferCard({ offer, onViewOffer }: OfferCardProps) {
             >
               {justAdded ? (
                 <>
-                  <Check className="w-3 h-3" />
+                  <Check className="w-3.5 h-3.5" />
                   <span>ADDED</span>
                 </>
               ) : (
                 <>
-                  <Plus className="w-3 h-3" />
+                  <Plus className="w-3.5 h-3.5" />
                   <span>ADD</span>
                 </>
               )}
             </button>
           </div>
 
-          {/* Rating & Short Address Row */}
-          <div className="flex items-center justify-between text-[10px] sm:text-[10.5px] font-medium pt-0.5">
-            <div className="inline-flex items-center gap-1 bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-400 px-1.5 py-0.5 rounded-md font-bold shrink-0">
-              <Star className="w-2.5 h-2.5 fill-current text-amber-500" />
+          {/* Rating & Distance / Address Row */}
+          <div className="flex items-center justify-between text-[11px] sm:text-xs font-semibold pt-0.5">
+            <div className="inline-flex items-center gap-1 bg-amber-50 text-amber-800 px-1.5 py-0.5 rounded-md font-bold shrink-0">
+              <Star className="w-3 h-3 fill-current text-amber-500" />
               <span>{offer.rating || 4.5}</span>
-              <span className="text-amber-600/70 dark:text-amber-400/70 font-medium">({reviewNum})</span>
+              <span className="text-amber-700/80 font-medium">({reviewNum})</span>
             </div>
 
-            <div className="flex items-center gap-0.5 text-zinc-500 truncate max-w-[115px] sm:max-w-[135px] font-semibold">
-              <MapPin className="w-2.5 h-2.5 text-[#DC0101] shrink-0" />
+            <div className="flex items-center gap-1 text-zinc-600 truncate max-w-[125px] sm:max-w-[140px] font-semibold">
+              <MapPin className="w-3 h-3 text-[#DC0101] shrink-0" />
               <span className="truncate">{distanceLabel || shortLocation}</span>
             </div>
           </div>

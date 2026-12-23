@@ -433,13 +433,14 @@ export default function AppHome() {
                     <Store className="w-4 h-4 text-[#DC0101]" />
                     <span>Matching Stores ({searchResultsBusinesses.length})</span>
                   </h3>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                  <div className="flex overflow-x-auto no-scrollbar snap-x snap-mandatory gap-3 pb-2 -mx-3 px-3 sm:mx-0 sm:px-0 sm:pb-0 sm:overflow-visible sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-3.5">
                     {searchResultsBusinesses.slice(0, 4).map((shop) => (
-                      <StoreCard
-                        key={shop.id}
-                        business={shop}
-                        onOpenShop={(id) => openShopDetails(id)}
-                      />
+                      <div key={shop.id} className="w-[74vw] max-w-[290px] sm:w-auto sm:max-w-none shrink-0 snap-start">
+                        <StoreCard
+                          business={shop}
+                          onOpenShop={(id) => openShopDetails(id)}
+                        />
+                      </div>
                     ))}
                   </div>
                 </div>
@@ -452,13 +453,14 @@ export default function AppHome() {
                     <Sparkles className="w-4 h-4 text-[#DC0101]" />
                     <span>Matching Deals & Offers ({searchResultsOffers.length})</span>
                   </h3>
-                  <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-5">
+                  <div className="flex overflow-x-auto no-scrollbar snap-x snap-mandatory gap-3 pb-2 -mx-3 px-3 sm:mx-0 sm:px-0 sm:pb-0 sm:overflow-visible sm:grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 sm:gap-5">
                     {searchResultsOffers.map((offer) => (
-                      <OfferCard
-                        key={offer.id}
-                        offer={offer}
-                        onViewOffer={(o) => openOfferDetails(o)}
-                      />
+                      <div key={offer.id} className="w-[68vw] max-w-[260px] sm:w-auto sm:max-w-none shrink-0 snap-start h-auto">
+                        <OfferCard
+                          offer={offer}
+                          onViewOffer={(o) => openOfferDetails(o)}
+                        />
+                      </div>
                     ))}
                   </div>
                 </div>
@@ -562,13 +564,14 @@ export default function AppHome() {
 
               if (displayOffers.length > 0) {
                 return (
-                  <div className="grid grid-cols-2 gap-2.5 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 px-1 sm:px-0">
+                  <div className="flex overflow-x-auto no-scrollbar snap-x snap-mandatory gap-3 pb-2 -mx-3 px-3 sm:mx-0 sm:px-0 sm:pb-0 sm:overflow-visible sm:grid sm:grid-cols-2 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
                     {displayOffers.slice(0, 12).map((offer) => (
-                      <OfferCard
-                        key={offer.id}
-                        offer={offer}
-                        onViewOffer={(o) => openOfferDetails(o)}
-                      />
+                      <div key={offer.id} className="w-[68vw] max-w-[260px] sm:w-auto sm:max-w-none shrink-0 snap-start h-auto">
+                        <OfferCard
+                          offer={offer}
+                          onViewOffer={(o) => openOfferDetails(o)}
+                        />
+                      </div>
                     ))}
                   </div>
                 );
@@ -624,13 +627,14 @@ export default function AppHome() {
                   </button>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
+                <div className="flex overflow-x-auto no-scrollbar snap-x snap-mandatory gap-3 pb-2 -mx-3 px-3 sm:mx-0 sm:px-0 sm:pb-0 sm:overflow-visible sm:grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 sm:gap-5">
                   {popularBusinesses.map((biz) => (
-                    <StoreCard
-                      key={biz.id}
-                      business={biz}
-                      onOpenShop={(id) => openShopDetails(id)}
-                    />
+                    <div key={biz.id} className="w-[74vw] max-w-[290px] sm:w-auto sm:max-w-none shrink-0 snap-start">
+                      <StoreCard
+                        business={biz}
+                        onOpenShop={(id) => openShopDetails(id)}
+                      />
+                    </div>
                   ))}
                 </div>
               </section>
@@ -810,13 +814,14 @@ export default function AppHome() {
                 </button>
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 px-1 sm:px-0">
+              <div className="flex overflow-x-auto no-scrollbar snap-x snap-mandatory gap-3 pb-2 -mx-3 px-3 sm:mx-0 sm:px-0 sm:pb-0 sm:overflow-visible sm:grid sm:grid-cols-2 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
                 {highestOffers.map((offer) => (
-                  <OfferCard
-                    key={offer.id}
-                    offer={offer}
-                    onViewOffer={(o) => openOfferDetails(o)}
-                  />
+                  <div key={offer.id} className="w-[68vw] max-w-[260px] sm:w-auto sm:max-w-none shrink-0 snap-start h-auto">
+                    <OfferCard
+                      offer={offer}
+                      onViewOffer={(o) => openOfferDetails(o)}
+                    />
+                  </div>
                 ))}
               </div>
             </section>
@@ -844,13 +849,14 @@ export default function AppHome() {
                 </button>
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 px-1 sm:px-0">
+              <div className="flex overflow-x-auto no-scrollbar snap-x snap-mandatory gap-3 pb-2 -mx-3 px-3 sm:mx-0 sm:px-0 sm:pb-0 sm:overflow-visible sm:grid sm:grid-cols-2 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
                 {bestPriceOffers.map((offer) => (
-                  <OfferCard
-                    key={offer.id}
-                    offer={offer}
-                    onViewOffer={(o) => openOfferDetails(o)}
-                  />
+                  <div key={offer.id} className="w-[68vw] max-w-[260px] sm:w-auto sm:max-w-none shrink-0 snap-start h-auto">
+                    <OfferCard
+                      offer={offer}
+                      onViewOffer={(o) => openOfferDetails(o)}
+                    />
+                  </div>
                 ))}
               </div>
             </section>
@@ -904,7 +910,7 @@ export default function AppHome() {
                   </span>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                <div className="flex overflow-x-auto no-scrollbar snap-x snap-mandatory gap-3 pb-1 -mx-1 px-1 sm:mx-0 sm:px-0 sm:pb-0 sm:overflow-visible sm:grid sm:grid-cols-3">
                   {[
                     { name: "French Cafes", count: "18+ Deals", tag: "Food" },
                     { name: "Heritage Villas", count: "12+ Stays", tag: "Accommodation" },
@@ -919,7 +925,7 @@ export default function AppHome() {
                         setSelectedCategory(brand.tag);
                         window.scrollTo({ top: 0, behavior: "smooth" });
                       }}
-                      className="p-3.5 rounded-2xl bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-150 dark:border-zinc-800 hover:border-[#DC0101] transition-all cursor-pointer group"
+                      className="w-[46vw] max-w-[190px] sm:w-auto sm:max-w-none shrink-0 snap-start p-3.5 rounded-2xl bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-150 dark:border-zinc-800 hover:border-[#DC0101] transition-all cursor-pointer group"
                     >
                       <span className="text-[10px] font-extrabold uppercase text-[#DC0101] dark:text-red-400 block truncate">
                         {brand.tag}
