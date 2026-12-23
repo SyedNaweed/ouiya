@@ -297,9 +297,10 @@ export default function Navbar() {
               <button
                 onClick={toggleDrawer}
                 className="p-2 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 text-white transition-all cursor-pointer"
-                title="Open Side Menu"
+                title="Profile & Menu"
+                aria-label="Profile & Menu"
               >
-                <Menu className="w-4.5 h-4.5" />
+                <UserIcon className="w-4.5 h-4.5" />
               </button>
             </div>
           </div>
@@ -416,16 +417,17 @@ export default function Navbar() {
                     )}
                   </button>
 
-                  {/* Profile / Menu button */}
+                  {/* Profile button */}
                   <button
                     onClick={toggleDrawer}
-                    className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 border border-white/20 flex items-center justify-center text-white overflow-hidden transition-transform active:scale-95"
-                    title="Menu"
+                    className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 border border-white/20 flex items-center justify-center text-white overflow-hidden transition-transform active:scale-95 cursor-pointer"
+                    title="Profile"
+                    aria-label="Profile"
                   >
                     {user?.photoURL ? (
                       <img src={user.photoURL} alt="User" className="w-full h-full object-cover" />
                     ) : (
-                      <Menu className="w-4 h-4" />
+                      <UserIcon className="w-4 h-4" />
                     )}
                   </button>
                 </div>

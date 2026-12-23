@@ -261,85 +261,29 @@ export default function SideDrawer() {
               </div>
             </div>
 
-            {/* Menu Items List */}
+            {/* Menu Items List (Favourite, My Purchase, Settings only) */}
             <div className="flex-grow py-6 overflow-y-auto no-scrollbar px-4 space-y-2">
               <button
-                onClick={() => { setTab("home"); toggleDrawer(); router.push("/"); }}
-                className="flex items-center gap-4 w-full px-4 py-3.5 rounded-2xl text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-900 transition-colors font-bold text-sm cursor-pointer"
-              >
-                <Home className="w-5 h-5 text-primary" />
-                <span>Home</span>
-              </button>
-
-              <button
-                onClick={() => { setTab("categories"); toggleDrawer(); router.push("/"); }}
-                className="flex items-center gap-4 w-full px-4 py-3.5 rounded-2xl text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-900 transition-colors font-bold text-sm cursor-pointer"
-              >
-                <Tag className="w-5 h-5 text-primary" />
-                <span>Offers</span>
-              </button>
-
-              <button
-                onClick={() => { setTab("discover"); toggleDrawer(); router.push("/"); }}
-                className="flex items-center gap-4 w-full px-4 py-3.5 rounded-2xl text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-900 transition-colors font-bold text-sm cursor-pointer"
-              >
-                <Compass className="w-5 h-5 text-primary" />
-                <span>Discover Pondicherry</span>
-              </button>
-
-              <button
-                onClick={() => setCurrentView("profile")}
-                className="flex items-center gap-4 w-full px-4 py-3.5 rounded-2xl text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-900 transition-colors font-bold text-sm cursor-pointer"
-              >
-                <User className="w-5 h-5 text-primary" />
-                <span>Profile</span>
-              </button>
-
-              <button
                 onClick={() => setCurrentView("favourites")}
-                className="flex items-center gap-4 w-full px-4 py-3.5 rounded-2xl text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-900 transition-colors font-bold text-sm cursor-pointer"
+                className="flex items-center gap-4 w-full px-4 py-3.5 rounded-2xl text-zinc-700 hover:bg-zinc-100 transition-colors font-bold text-sm cursor-pointer"
               >
-                <Heart className="w-5 h-5 text-primary" />
+                <Heart className="w-5 h-5 text-[#DC0101]" />
                 <span>Favourite</span>
               </button>
 
               <button
-                onClick={() => { setTab("cart"); toggleDrawer(); router.push("/"); }}
-                className="flex items-center gap-4 w-full px-4 py-3.5 rounded-2xl text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-900 transition-colors font-bold text-sm cursor-pointer"
-              >
-                <ShoppingCart className="w-5 h-5 text-primary" />
-                <span>My Cart</span>
-              </button>
-
-              <button
                 onClick={() => setCurrentView("purchases")}
-                className="flex items-center gap-4 w-full px-4 py-3.5 rounded-2xl text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-900 transition-colors font-bold text-sm cursor-pointer"
+                className="flex items-center gap-4 w-full px-4 py-3.5 rounded-2xl text-zinc-700 hover:bg-zinc-100 transition-colors font-bold text-sm cursor-pointer"
               >
-                <Ticket className="w-5 h-5 text-primary" />
+                <Ticket className="w-5 h-5 text-[#DC0101]" />
                 <span>My Purchase</span>
               </button>
 
               <button
-                onClick={() => setCurrentView("subscriptions")}
-                className="flex items-center gap-4 w-full px-4 py-3.5 rounded-2xl text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-900 transition-colors font-bold text-sm cursor-pointer"
-              >
-                <Tv className="w-5 h-5 text-primary" />
-                <span>Subscription Plans</span>
-              </button>
-
-              <button
-                onClick={() => setCurrentView("refer")}
-                className="flex items-center gap-4 w-full px-4 py-3.5 rounded-2xl text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-900 transition-colors font-bold text-sm cursor-pointer"
-              >
-                <Users className="w-5 h-5 text-primary" />
-                <span>Refer a friend</span>
-              </button>
-
-              <button
                 onClick={() => setCurrentView("profile")}
-                className="flex items-center gap-4 w-full px-4 py-3.5 rounded-2xl text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-900 transition-colors font-bold text-sm cursor-pointer"
+                className="flex items-center gap-4 w-full px-4 py-3.5 rounded-2xl text-zinc-700 hover:bg-zinc-100 transition-colors font-bold text-sm cursor-pointer"
               >
-                <Settings className="w-5 h-5 text-primary" />
+                <Settings className="w-5 h-5 text-[#DC0101]" />
                 <span>Settings</span>
               </button>
             </div>
