@@ -135,21 +135,25 @@ export default function DiscoverPondicherryView() {
       </div>
 
       {/* 2. Live Pondicherry Map Hero with Floating 3×2 Category Grid Overlay */}
-      <div className="relative w-full h-[calc(100vh-205px)] min-h-[500px] sm:h-[580px] lg:h-[620px] -mt-3 overflow-hidden bg-[#d8e7ef]">
-        {/* Real OpenStreetMap Embed centered on Puducherry / White Town */}
+      <div className="relative w-full h-[calc(100vh-205px)] min-h-[540px] sm:h-[580px] lg:h-[640px] -mt-3 overflow-hidden bg-[#d8e7ef]">
+        {/* Full-bleed Google Maps Embed centered on Puducherry / White Town */}
         <iframe
           title="Pondicherry Live Map"
-          src="https://www.openstreetmap.org/export/embed.html?bbox=79.775%2C11.905%2C79.865%2C11.985&layer=mapnik&marker=11.9341%2C79.8359"
-          className="w-full h-full border-0"
+          src="https://maps.google.com/maps?q=White+Town,+Puducherry&z=13&output=embed"
+          width="100%"
+          height="100%"
+          style={{ width: "100%", height: "100%", border: 0, display: "block" }}
+          className="absolute inset-0 w-full h-full border-0"
           loading="lazy"
+          allowFullScreen
           referrerPolicy="no-referrer-when-downgrade"
         />
 
         {/* Subtle bottom gradient so floating cards pop cleanly over the map */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-60 bg-gradient-to-t from-black/15 via-transparent to-transparent" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-64 bg-gradient-to-t from-black/20 via-transparent to-transparent" />
 
-        {/* Floating 3×2 Category Card Grid (Exact Match to Mobile App Screenshot) */}
-        <div className="absolute inset-x-0 bottom-4 sm:bottom-6 z-20 px-3 sm:px-6">
+        {/* Floating 3×2 Category Card Grid (positioned above mobile BottomNav) */}
+        <div className="absolute inset-x-0 bottom-[88px] md:bottom-6 z-20 px-3 sm:px-6">
           <div className="max-w-xl mx-auto grid grid-cols-3 gap-2.5 sm:gap-3">
             {DISCOVER_MAP_CATEGORIES.map((cat) => {
               const isSelected = selectedCategory === cat.label;
@@ -157,7 +161,7 @@ export default function DiscoverPondicherryView() {
                 <button
                   key={cat.label}
                   onClick={() => handleSelectCategory(cat.label)}
-                  className={`rounded-2xl p-3 sm:p-3.5 flex flex-col items-center justify-center text-center gap-1.5 shadow-lg transition-all cursor-pointer active:scale-95 border ${
+                  className={`rounded-2xl p-2.5 sm:p-3.5 min-h-[86px] sm:min-h-[96px] flex flex-col items-center justify-center text-center gap-1.5 shadow-lg transition-all cursor-pointer active:scale-95 border ${
                     isSelected
                       ? "bg-[#DC0101] text-white border-[#DC0101] ring-2 ring-white scale-[1.03]"
                       : "bg-white/95 hover:bg-white text-zinc-800 border-zinc-200/80 backdrop-blur-sm"
@@ -167,7 +171,7 @@ export default function DiscoverPondicherryView() {
                     {cat.emoji}
                   </span>
                   <span
-                    className={`text-[11px] sm:text-xs font-extrabold leading-tight line-clamp-2 ${
+                    className={`text-[10.5px] sm:text-xs font-extrabold leading-tight line-clamp-2 ${
                       isSelected ? "text-white" : "text-zinc-700"
                     }`}
                   >
