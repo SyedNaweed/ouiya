@@ -104,14 +104,14 @@ export default function Navbar() {
         <div className="max-w-[1600px] mx-auto px-3 sm:px-6 lg:px-8">
           
           {/* DESKTOP HEADER ROW */}
-          <div className="hidden lg:flex h-20 items-center justify-between gap-2.5 xl:gap-4 min-w-0">
+          <div className="hidden lg:flex h-20 items-center justify-between gap-2 xl:gap-4 min-w-0">
             
             {/* Left: Brand Logo & Location */}
-            <div className="flex items-center gap-2.5 xl:gap-4 shrink-0">
+            <div className="flex items-center gap-2 xl:gap-4 shrink-0">
               <Link 
                 href="/" 
                 onClick={() => setTab("home")} 
-                className="flex items-center gap-2.5 bg-white rounded-2xl pl-1.5 pr-4 py-1.5 shadow-md shadow-black/15 hover:shadow-lg hover:scale-[1.02] transition-all group"
+                className="flex items-center gap-2 bg-white rounded-2xl pl-1.5 pr-3 xl:pr-4 py-1.5 shadow-md shadow-black/15 hover:shadow-lg hover:scale-[1.02] transition-all group"
               >
                 <div className="w-10 h-10 min-w-[40px] max-w-[40px] shrink-0 rounded-xl overflow-hidden shadow-xs">
                   <img 
@@ -141,12 +141,12 @@ export default function Navbar() {
               {/* Location Selector Pill */}
               <button
                 onClick={() => openLocationModal(false)}
-                className="flex items-center gap-2 bg-white/15 hover:bg-white/25 border border-white/30 text-white px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer backdrop-blur-sm shadow-xs"
+                className="flex items-center gap-1.5 bg-white/15 hover:bg-white/25 border border-white/30 text-white px-2.5 xl:px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer backdrop-blur-sm shadow-xs"
                 title="Change Location"
               >
                 <MapPin className="w-3.5 h-3.5 text-amber-300 shrink-0" />
                 <div className="text-left leading-tight">
-                  <span className="block font-black text-xs truncate max-w-[120px] xl:max-w-[180px]">
+                  <span className="block font-black text-xs truncate max-w-[105px] xl:max-w-[180px]">
                     {location}
                   </span>
                 </div>
@@ -155,7 +155,7 @@ export default function Navbar() {
             </div>
 
             {/* Center: Flipkart-style Search Bar */}
-            <div className="flex-1 min-w-[180px] max-w-xl mx-1 xl:mx-2">
+            <div className="flex-1 min-w-[120px] max-w-xl mx-0.5 xl:mx-2">
               <form onSubmit={handleSearchSubmit} className="relative">
                 <div className="flex items-center bg-white dark:bg-[#1e1e1e] rounded-full shadow-md border border-white/20 overflow-hidden px-3.5 py-1.5 lg:py-2 transition-all focus-within:ring-2 focus-within:ring-white">
                   <Search className="w-4 h-4 text-zinc-400 shrink-0 mr-2" />
@@ -190,13 +190,13 @@ export default function Navbar() {
             </div>
 
             {/* Right: Quick Nav, Notification, Cart, Profile & Theme */}
-            <div className="flex items-center gap-2 lg:gap-3 shrink-0">
+            <div className="flex items-center gap-1.5 xl:gap-3 shrink-0">
               
               {/* Quick Navigation Links */}
-              <nav className="flex items-center gap-1">
+              <nav className="flex items-center gap-0.5 xl:gap-1">
                 <button
                   onClick={() => { setTab("home"); if (pathname !== "/") router.push("/"); }}
-                  className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                  className={`px-2.5 xl:px-3 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
                     activeTab === "home" && pathname === "/"
                       ? "bg-white text-[#DC0101] shadow-sm font-black"
                       : "text-white/90 hover:text-white hover:bg-white/10"
@@ -206,7 +206,7 @@ export default function Navbar() {
                 </button>
                 <button
                   onClick={() => { setTab("categories"); if (pathname !== "/") router.push("/"); }}
-                  className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                  className={`px-2.5 xl:px-3 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
                     activeTab === "categories"
                       ? "bg-white text-[#DC0101] shadow-sm font-black"
                       : "text-white/90 hover:text-white hover:bg-white/10"
@@ -216,7 +216,7 @@ export default function Navbar() {
                 </button>
                 <button
                   onClick={() => { setTab("discover"); if (pathname !== "/") router.push("/"); }}
-                  className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                  className={`px-2.5 xl:px-3 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
                     activeTab === "discover"
                       ? "bg-white text-[#DC0101] shadow-sm font-black"
                       : "text-white/90 hover:text-white hover:bg-white/10"
@@ -226,7 +226,7 @@ export default function Navbar() {
                 </button>
               </nav>
 
-              <div className="h-6 w-px bg-white/20 mx-1" />
+              <div className="hidden xl:block h-6 w-px bg-white/20 mx-1" />
 
               {/* Cart Button */}
               <button
