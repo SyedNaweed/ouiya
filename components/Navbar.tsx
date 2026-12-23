@@ -111,28 +111,28 @@ export default function Navbar() {
               <Link 
                 href="/" 
                 onClick={() => setTab("home")} 
-                className="flex items-center gap-3 group"
+                className="flex items-center gap-2.5 bg-white rounded-2xl pl-1.5 pr-4 py-1.5 shadow-md shadow-black/15 hover:shadow-lg hover:scale-[1.02] transition-all group"
               >
-                <div className="w-11 h-11 min-w-[44px] max-w-[44px] shrink-0 rounded-2xl bg-white p-1 flex items-center justify-center shadow-lg shadow-black/15 ring-2 ring-white/40 group-hover:scale-105 transition-transform overflow-hidden">
+                <div className="w-10 h-10 min-w-[40px] max-w-[40px] shrink-0 rounded-xl overflow-hidden shadow-xs">
                   <img 
                     src="/assets/icons/Logo.png" 
                     alt="Ouiya Logo" 
                     width={40}
                     height={40}
-                    className="w-full h-full object-contain max-w-full max-h-full"
+                    className="w-full h-full object-cover scale-110"
                     onError={(e) => {
                       (e.currentTarget as HTMLImageElement).src = "/assets/images/logo.png";
                     }}
                   />
                 </div>
-                <div>
-                  <div className="flex items-baseline leading-none">
-                    <span className="text-[26px] font-black tracking-tight text-white font-sans drop-shadow-sm">
+                <div className="leading-none">
+                  <div className="flex items-baseline">
+                    <span className="text-[22px] font-black tracking-tight text-[#DC0101] font-sans">
                       ouiya
                     </span>
-                    <span className="text-amber-300 text-[26px] font-black drop-shadow-xs">.</span>
+                    <span className="text-zinc-900 text-[22px] font-black">.</span>
                   </div>
-                  <span className="text-[10px] uppercase font-black tracking-[0.16em] text-white/95 block mt-0.5">
+                  <span className="text-[9px] uppercase font-extrabold tracking-[0.14em] text-zinc-500 block mt-0.5">
                     Offers & Deals
                   </span>
                 </div>
@@ -365,21 +365,21 @@ export default function Navbar() {
                 <Link 
                   href="/" 
                   onClick={() => setTab("home")} 
-                  className="flex items-center gap-2 shrink-0 group"
+                  className="flex items-center gap-1.5 bg-white rounded-xl pl-1 pr-2.5 py-1 shadow-md shadow-black/15 shrink-0 group"
                 >
-                  <div className="w-9 h-9 rounded-xl bg-white p-0.5 flex items-center justify-center shadow-md shadow-black/15 ring-1 ring-white/40 overflow-hidden">
+                  <div className="w-7 h-7 rounded-lg overflow-hidden shrink-0">
                     <img
                       src="/assets/icons/Logo.png"
                       alt="Ouiya"
-                      className="w-full h-full object-contain"
+                      className="w-full h-full object-cover scale-110"
                       onError={(e) => {
                         (e.currentTarget as HTMLImageElement).src = "/assets/images/logo.png";
                       }}
                     />
                   </div>
-                  <div className="leading-tight">
-                    <span className="text-lg font-black tracking-tight text-white block drop-shadow-xs">
-                      ouiya<span className="text-amber-300">.</span>
+                  <div className="leading-none">
+                    <span className="text-base font-black tracking-tight text-[#DC0101] block">
+                      ouiya<span className="text-zinc-900">.</span>
                     </span>
                   </div>
                 </Link>
