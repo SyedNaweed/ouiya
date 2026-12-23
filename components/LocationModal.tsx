@@ -100,6 +100,39 @@ export default function LocationModal({
   const [permissionDenied, setPermissionDenied] = useState(false);
   const [showManualList, setShowManualList] = useState(!isPromptMode && !isMandatory);
 
+  const getUnblockSteps = (): string[] => {
+    if (typeof navigator === "undefined") {
+      return [
+        "Open site settings from your browser address bar.",
+        "Set Location to Allow (or Reset permission).",
+        "Come back here and tap Try Again below.",
+      ];
+    }
+    const ua = navigator.userAgent || "";
+    const isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const isAndroid = /Android/i.test(ua);
+
+    if (isIOS) {
+      return [
+        "Tap the AA / page icon in the address bar → Website Settings.",
+        "Set Location to Allow (or check Settings → Privacy → Location Services → Safari).",
+        "Reload or tap Try Again below.",
+      ];
+    }
+    if (isAndroid) {
+      return [
+        "Tap the tune / lock icon next to the URL in your browser.",
+        "Tap Permissions → Location → Allow (also ensure device GPS is ON).",
+        "Come back here and tap Try Again below.",
+      ];
+    }
+    return [
+      "Click the tune / lock icon next to the website URL.",
+      "Find Location and switch it to Allow (or click Reset permission).",
+      "Come back here and click Try Again below.",
+    ];
+  };
+
   // Sync mode whenever modal is opened and watch permission state changes
   useEffect(() => {
     if (!isOpen) return;
@@ -236,7 +269,7 @@ export default function LocationModal({
         {/* POST-LOGIN PERMISSION PROMPT VIEW                        */}
         {/* ======================================================== */}
         {!showManualList ? (
-          <div className="p-6 sm:p-8 flex flex-col items-center text-center">
+          <div className="p-5 sm:p-8 flex flex-col items-center text-center overflow-y-auto">
             {/* Glowing Map Pin Icon */}
             <div className="relative mb-5">
               <div className="w-16 h-16 rounded-3xl bg-gradient-to-br from-[#DC0101] to-[#970202] flex items-center justify-center text-white shadow-xl shadow-red-500/30">
@@ -276,9 +309,9 @@ export default function LocationModal({
                 </div>
                 {permissionDenied && !isSuccess && (
                   <ol className="text-[11px] font-semibold text-zinc-700 bg-white/80 rounded-xl p-2.5 pl-6 list-decimal space-y-1 border border-red-100">
-                    <li>Click the <strong>tune / lock icon</strong> next to the website URL.</li>
-                    <li>Find <strong>Location</strong> and switch it to <strong>Allow</strong> (or click Reset permission).</li>
-                    <li>Come back here and click <strong>Try Again</strong> below.</li>
+                    {getUnblockSteps().map((step, i) => (
+                      <li key={i}>{step}</li>
+                    ))}
                   </ol>
                 )}
               </div>
@@ -290,7 +323,7 @@ export default function LocationModal({
               <button
                 onClick={handleDetectGPS}
                 disabled={isLocating || isSuccess}
-                className="w-full bg-gradient-to-r from-[#DC0101] via-[#E53935] to-[#B71C1C] hover:opacity-95 text-white font-black text-sm py-4 rounded-2xl shadow-xl shadow-red-500/25 transition-all cursor-pointer active:scale-98 flex items-center justify-center gap-2.5 disabled:opacity-60 disabled:cursor-not-allowed"
+                className="w-full bg-gradient-to-r from-[#DC0101] via-[#E53935] to-[#B71C1C] hover:opacity-95 text-white font-black text-sm py-4 rounded-2xl shadow-xl shadow-red-500/25 transition-all cursor-pointer active:scale-98 flex items-center justify-center gap-2.5 disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
               >
                 {isLocating ? (
                   <>
