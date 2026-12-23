@@ -221,8 +221,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
       if (typeof window !== "undefined" && !hasCheckedEntryFlow.current) {
         hasCheckedEntryFlow.current = true;
-        if (!currentUser && !sessionStorage.getItem("ouiya_auth_prompted")) {
-          sessionStorage.setItem("ouiya_auth_prompted", "1");
+        if (!currentUser) {
           setIsAuthModalOpen(true);
         } else {
           checkLiveLocation();
@@ -232,13 +231,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return () => unsubscribe();
   }, []);
 
+  const hasCheckedLocationAfterAuth = React.useRef(false);
   const openAuthModal = () => setIsAuthModalOpen(true);
   const closeAuthModal = () => {
     setIsAuthModalOpen(false);
     setPendingActionOffer(null);
-    // After closing login modal on entry, run mandatory live location check if not already verified
-    if (typeof window !== "undefined" && !sessionStorage.getItem("ouiya_loc_checked_after_auth")) {
-      sessionStorage.setItem("ouiya_loc_checked_after_auth", "1");
+    // After closing login modal on entry, run mandatory live location check once per page load
+    if (typeof window !== "undefined" && !hasCheckedLocationAfterAuth.current) {
+      hasCheckedLocationAfterAuth.current = true;
       checkLiveLocation();
     }
   };
