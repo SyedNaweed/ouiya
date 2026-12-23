@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import { useApp } from "../lib/AppContext";
 import { 
   X, 
@@ -44,6 +44,15 @@ export default function OfferDetailModal() {
   const [storeBusiness, setStoreBusiness] = useState<Business | null>(null);
   const [addedToCartToast, setAddedToCartToast] = useState(false);
   const [drivingDistanceLabel, setDrivingDistanceLabel] = useState<string | null>(null);
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+
+  // Smoothly scroll modal back to top whenever a new offer or tab is selected
+  useEffect(() => {
+    if (!selectedOffer) return;
+    requestAnimationFrame(() => {
+      scrollContainerRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  }, [selectedOffer?.id, activeTab]);
   
   // Claimed voucher modal state
   const [claimedCoupon, setClaimedCoupon] = useState<{
@@ -336,7 +345,7 @@ export default function OfferDetailModal() {
           <div className="flex flex-col flex-1 overflow-hidden">
             
             {/* Scrollable Upper Area */}
-            <div className="overflow-y-auto no-scrollbar flex-1 p-4 sm:p-5 space-y-4">
+            <div ref={scrollContainerRef} className="overflow-y-auto no-scrollbar flex-1 p-4 sm:p-5 space-y-4 scroll-smooth">
               
               {/* TAB 0: OFFERS VIEW (Exact Match to Mobile Screenshot) */}
               {activeTab === "offers" && (

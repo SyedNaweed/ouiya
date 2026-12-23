@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useApp } from "../lib/AppContext";
 import { Offer, getOffers, getStoreDistanceLabel } from "../lib/db";
 import { 
@@ -24,6 +24,14 @@ export default function ShopDetailModal() {
   const [shopOffers, setShopOffers] = useState<Offer[]>([]);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!selectedShop) return;
+    requestAnimationFrame(() => {
+      scrollContainerRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  }, [selectedShop?.id, activeTab]);
   
   const isLiked = selectedShop ? !!likedShops[selectedShop.id] : false;
   
@@ -112,7 +120,7 @@ export default function ShopDetailModal() {
       />
 
       {/* Modal Container */}
-      <div className="relative bg-white dark:bg-[#1E1E1E] w-full max-h-[92vh] sm:max-h-[90vh] md:max-w-2xl rounded-t-[28px] md:rounded-3xl shadow-2xl overflow-y-auto no-scrollbar z-10 flex flex-col animate-slide-up border border-zinc-200 dark:border-[#27272A] pb-[max(env(safe-area-inset-bottom),8px)] md:pb-0">
+      <div ref={scrollContainerRef} className="relative bg-white dark:bg-[#1E1E1E] w-full max-h-[92vh] sm:max-h-[90vh] md:max-w-2xl rounded-t-[28px] md:rounded-3xl shadow-2xl overflow-y-auto no-scrollbar z-10 flex flex-col animate-slide-up border border-zinc-200 dark:border-[#27272A] pb-[max(env(safe-area-inset-bottom),8px)] md:pb-0 scroll-smooth">
         
         {/* Mobile Pull Handle */}
         <div className="md:hidden w-full flex justify-center pt-2 pb-1 bg-zinc-900/60 backdrop-blur-xs absolute top-0 inset-x-0 z-30">
