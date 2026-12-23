@@ -162,12 +162,18 @@ export default function AppHome() {
       }
     };
 
+    let ticking = false;
     const handleScroll = () => {
-      const y = window.scrollY;
-      setIsCategoryCollapsed((prev) => {
-        if (!prev && y > 90) return true;
-        if (prev && y < 40) return false;
-        return prev;
+      if (ticking) return;
+      ticking = true;
+      window.requestAnimationFrame(() => {
+        const y = window.scrollY;
+        setIsCategoryCollapsed((prev) => {
+          if (!prev && y > 130) return true;
+          if (prev && y < 100) return false;
+          return prev;
+        });
+        ticking = false;
       });
     };
 
@@ -361,118 +367,122 @@ export default function AppHome() {
     return (
       <div className="w-full pb-24 animate-fade-in select-none bg-[#F7F7F7] dark:bg-[#18181B]">
         
-        {/* ── 1. FLIPKART-STYLE CATEGORIES STRIP (Collapses into compact tab bar on scroll) ── */}
+        {/* ── 1. FLIPKART-STYLE CATEGORIES STRIP (Normal flow so page height never shifts) ── */}
         <div id="categories" className="scroll-mt-24" />
         <section
           id="categories-section"
-          style={{ top: `${stickyTop}px` }}
-          className={`sticky z-30 transition-all duration-200 border-b ${
-            isCategoryCollapsed
-              ? "bg-white/70 backdrop-blur-md border-zinc-200/60 py-0 px-2 sm:px-6 shadow-sm"
-              : "bg-white/95 backdrop-blur-md border-zinc-200/80 py-3 sm:py-4 px-2 sm:px-6 shadow-xs"
-          }`}
+          className="bg-white border-b border-zinc-200/80 py-3 sm:py-4 px-2 sm:px-6 shadow-xs"
         >
           <div className="max-w-[1600px] mx-auto">
-            {isCategoryCollapsed ? (
-              <div className="flex items-center gap-5 sm:gap-7 overflow-x-auto no-scrollbar scroll-smooth px-2">
+            <div className="flex items-start gap-2.5 sm:gap-5 overflow-x-auto no-scrollbar scroll-smooth px-1 pt-1">
+              
+              {/* "All / For You" Item */}
+              <button
+                onClick={() => handleCategoryClick("All")}
+                className="flex flex-col items-center gap-1.5 group cursor-pointer focus:outline-none shrink-0 w-[74px] sm:w-[92px]"
+              >
+                <div className={`w-14 h-14 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center transition-all duration-300 ${
+                  isAll
+                    ? "bg-gradient-to-br from-[#FA0303] to-[#970202] text-white shadow-lg shadow-red-500/25 ring-2 ring-[#DC0101] ring-offset-2"
+                    : "bg-zinc-50 border border-zinc-200/90 text-zinc-700 group-hover:bg-red-50 group-hover:text-[#DC0101] group-hover:border-red-200"
+                }`}>
+                  <Sparkles className="w-6 h-6" />
+                </div>
+                <span className={`text-[11px] sm:text-xs text-center leading-snug min-h-[2.4em] transition-colors ${
+                  isAll
+                    ? "font-extrabold text-[#DC0101]"
+                    : "font-semibold text-zinc-700 group-hover:text-[#DC0101]"
+                }`}>
+                  All Deals
+                </span>
+              </button>
+
+              {/* Dynamic Categories with real PNG icons from mobile assets */}
+              {categories.map((cat) => {
+                const isSelected = !isAll && selectedCategory.toLowerCase() === cat.name.toLowerCase();
+                const iconPath = cat.iconName || resolveCategoryIcon(cat.name);
+
+                return (
+                  <button
+                    key={cat.id}
+                    onClick={() => handleCategoryClick(cat.name)}
+                    className="flex flex-col items-center gap-1.5 group cursor-pointer focus:outline-none shrink-0 w-[74px] sm:w-[92px]"
+                  >
+                    <div className={`w-14 h-14 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center p-1.5 overflow-hidden transition-all duration-300 ${
+                      isSelected
+                        ? "bg-gradient-to-br from-[#FA0303] to-[#970202] text-white shadow-lg shadow-red-500/25 ring-2 ring-[#DC0101] ring-offset-2"
+                        : "bg-zinc-50 border border-zinc-200/90 group-hover:bg-red-50 group-hover:border-red-200 group-hover:shadow-xs"
+                    }`}>
+                      {iconPath ? (
+                        <img 
+                          src={iconPath} 
+                          alt={cat.name} 
+                          className="w-full h-full object-contain rounded-xl" 
+                        />
+                      ) : (
+                        <Tag className={`w-6 h-6 ${isSelected ? "text-white" : "text-zinc-600"}`} />
+                      )}
+                    </div>
+                    <span className={`text-[11px] sm:text-xs text-center leading-snug line-clamp-2 min-h-[2.4em] w-full px-0.5 transition-colors ${
+                      isSelected
+                        ? "font-extrabold text-[#DC0101]"
+                        : "font-semibold text-zinc-700 group-hover:text-[#DC0101]"
+                    }`}>
+                      {cat.name}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* ── 1b. COMPACT FROSTED CATEGORY TAB BAR (GPU-composited slide down on scroll, zero flicker) ── */}
+        <div
+          style={{ top: `${stickyTop}px` }}
+          aria-hidden={!isCategoryCollapsed}
+          className={`fixed left-0 right-0 z-30 bg-white/70 backdrop-blur-md border-b border-zinc-200/60 shadow-sm px-2 sm:px-6 transition-[transform,opacity] duration-300 ease-out will-change-transform ${
+            isCategoryCollapsed
+              ? "translate-y-0 opacity-100 pointer-events-auto"
+              : "-translate-y-full opacity-0 pointer-events-none"
+          }`}
+        >
+          <div className="max-w-[1600px] mx-auto flex items-center gap-5 sm:gap-7 overflow-x-auto no-scrollbar scroll-smooth px-2">
+            <button
+              onClick={() => handleCategoryClick("All")}
+              className={`relative py-3 text-[13px] sm:text-sm whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                isAll
+                  ? "font-extrabold text-[#DC0101]"
+                  : "font-semibold text-zinc-700 hover:text-[#DC0101]"
+              }`}
+            >
+              All Deals
+              {isAll && (
+                <span className="absolute bottom-0 left-0 right-0 h-[3px] bg-[#DC0101] rounded-t-full" />
+              )}
+            </button>
+
+            {categories.map((cat) => {
+              const isSelected = !isAll && selectedCategory.toLowerCase() === cat.name.toLowerCase();
+              return (
                 <button
-                  onClick={() => handleCategoryClick("All")}
+                  key={cat.id}
+                  onClick={() => handleCategoryClick(cat.name)}
                   className={`relative py-3 text-[13px] sm:text-sm whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
-                    isAll
+                    isSelected
                       ? "font-extrabold text-[#DC0101]"
                       : "font-semibold text-zinc-700 hover:text-[#DC0101]"
                   }`}
                 >
-                  All Deals
-                  {isAll && (
+                  {cat.name}
+                  {isSelected && (
                     <span className="absolute bottom-0 left-0 right-0 h-[3px] bg-[#DC0101] rounded-t-full" />
                   )}
                 </button>
-
-                {categories.map((cat) => {
-                  const isSelected = !isAll && selectedCategory.toLowerCase() === cat.name.toLowerCase();
-                  return (
-                    <button
-                      key={cat.id}
-                      onClick={() => handleCategoryClick(cat.name)}
-                      className={`relative py-3 text-[13px] sm:text-sm whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
-                        isSelected
-                          ? "font-extrabold text-[#DC0101]"
-                          : "font-semibold text-zinc-700 hover:text-[#DC0101]"
-                      }`}
-                    >
-                      {cat.name}
-                      {isSelected && (
-                        <span className="absolute bottom-0 left-0 right-0 h-[3px] bg-[#DC0101] rounded-t-full" />
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className="flex items-start gap-2.5 sm:gap-5 overflow-x-auto no-scrollbar scroll-smooth px-1 pt-1">
-                
-                {/* "All / For You" Item */}
-                <button
-                  onClick={() => handleCategoryClick("All")}
-                  className="flex flex-col items-center gap-1.5 group cursor-pointer focus:outline-none shrink-0 w-[74px] sm:w-[92px]"
-                >
-                  <div className={`w-14 h-14 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center transition-all duration-300 ${
-                    isAll
-                      ? "bg-gradient-to-br from-[#FA0303] to-[#970202] text-white shadow-lg shadow-red-500/25 ring-2 ring-[#DC0101] ring-offset-2"
-                      : "bg-zinc-50 border border-zinc-200/90 text-zinc-700 group-hover:bg-red-50 group-hover:text-[#DC0101] group-hover:border-red-200"
-                  }`}>
-                    <Sparkles className="w-6 h-6" />
-                  </div>
-                  <span className={`text-[11px] sm:text-xs text-center leading-snug min-h-[2.4em] transition-colors ${
-                    isAll
-                      ? "font-extrabold text-[#DC0101]"
-                      : "font-semibold text-zinc-700 group-hover:text-[#DC0101]"
-                  }`}>
-                    All Deals
-                  </span>
-                </button>
-
-                {/* Dynamic Categories with real PNG icons from mobile assets */}
-                {categories.map((cat) => {
-                  const isSelected = !isAll && selectedCategory.toLowerCase() === cat.name.toLowerCase();
-                  const iconPath = cat.iconName || resolveCategoryIcon(cat.name);
-
-                  return (
-                    <button
-                      key={cat.id}
-                      onClick={() => handleCategoryClick(cat.name)}
-                      className="flex flex-col items-center gap-1.5 group cursor-pointer focus:outline-none shrink-0 w-[74px] sm:w-[92px]"
-                    >
-                      <div className={`w-14 h-14 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center p-1.5 overflow-hidden transition-all duration-300 ${
-                        isSelected
-                          ? "bg-gradient-to-br from-[#FA0303] to-[#970202] text-white shadow-lg shadow-red-500/25 ring-2 ring-[#DC0101] ring-offset-2"
-                          : "bg-zinc-50 border border-zinc-200/90 group-hover:bg-red-50 group-hover:border-red-200 group-hover:shadow-xs"
-                      }`}>
-                        {iconPath ? (
-                          <img 
-                            src={iconPath} 
-                            alt={cat.name} 
-                            className="w-full h-full object-contain rounded-xl" 
-                          />
-                        ) : (
-                          <Tag className={`w-6 h-6 ${isSelected ? "text-white" : "text-zinc-600"}`} />
-                        )}
-                      </div>
-                      <span className={`text-[11px] sm:text-xs text-center leading-snug line-clamp-2 min-h-[2.4em] w-full px-0.5 transition-colors ${
-                        isSelected
-                          ? "font-extrabold text-[#DC0101]"
-                          : "font-semibold text-zinc-700 group-hover:text-[#DC0101]"
-                      }`}>
-                        {cat.name}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
+              );
+            })}
           </div>
-        </section>
+        </div>
 
         {/* ── Main Content Container ── */}
         <div className="max-w-[1600px] mx-auto px-3 sm:px-6 lg:px-8 pt-4 space-y-7">
