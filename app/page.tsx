@@ -366,8 +366,10 @@ export default function AppHome() {
         <section
           id="categories-section"
           style={{ top: `${stickyTop}px` }}
-          className={`bg-white/98 backdrop-blur-md border-b border-zinc-200/90 sticky z-30 transition-all duration-200 ${
-            isCategoryCollapsed ? "py-0 px-2 sm:px-6 shadow-sm" : "py-3 sm:py-4 px-2 sm:px-6 shadow-xs"
+          className={`sticky z-30 transition-all duration-200 border-b ${
+            isCategoryCollapsed
+              ? "bg-white/70 backdrop-blur-md border-zinc-200/60 py-0 px-2 sm:px-6 shadow-sm"
+              : "bg-white/95 backdrop-blur-md border-zinc-200/80 py-3 sm:py-4 px-2 sm:px-6 shadow-xs"
           }`}
         >
           <div className="max-w-[1600px] mx-auto">
