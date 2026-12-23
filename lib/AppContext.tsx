@@ -317,6 +317,33 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const toggleDrawer = () => setIsDrawerOpen(prev => !prev);
 
+  // Lock background page scroll whenever any modal, drawer, or detail panel is open
+  const isAnyOverlayOpen = Boolean(
+    isAuthModalOpen ||
+    isLocationModalOpen ||
+    selectedOffer ||
+    selectedShop ||
+    selectedDestination ||
+    isDrawerOpen ||
+    cartConflictOffer ||
+    couponCode
+  );
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (!isAnyOverlayOpen) return;
+
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
+
+    return () => {
+      document.body.style.overflow = prevBodyOverflow;
+      document.documentElement.style.overflow = prevHtmlOverflow;
+    };
+  }, [isAnyOverlayOpen]);
+
   // Helper function to force light theme on HTML document root (dark mode disabled for now)
   const applyTheme = (_mode: "light" | "dark" | "system") => {
     if (typeof window === "undefined") return;

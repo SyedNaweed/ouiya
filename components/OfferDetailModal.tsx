@@ -356,7 +356,7 @@ export default function OfferDetailModal() {
           <div className="flex flex-col flex-1 overflow-hidden">
             
             {/* Scrollable Upper Area */}
-            <div ref={scrollContainerRef} className="overflow-y-auto no-scrollbar flex-1 p-4 sm:p-5 space-y-4 scroll-smooth">
+            <div ref={scrollContainerRef} className="overflow-y-auto overscroll-contain no-scrollbar flex-1 p-4 sm:p-5 space-y-4 scroll-smooth">
               
               {/* TAB 0: OFFERS VIEW (Exact Match to Mobile Screenshot) */}
               {activeTab === "offers" && (
