@@ -38,8 +38,9 @@ export default function OfferCard({ offer, onViewOffer }: OfferCardProps) {
   // Extract clean short location (e.g. "42, Heritage Town" or "Heritage Town")
   const shortLocation = (offer.location || "Heritage Town").split(",")[0].trim();
 
-  // Extract short reviews number (e.g. "24" from "24 reviews")
-  const reviewNum = (offer.reviewsCount || "45").replace(/\D/g, "") || "45";
+  // Extract short reviews number from real data (no mock fallback)
+  const reviewNum = (offer.reviewsCount || "").replace(/\D/g, "") || "0";
+  const hasRating = typeof offer.rating === "number" && offer.rating > 0;
 
   return (
     <div 
@@ -157,7 +158,7 @@ export default function OfferCard({ offer, onViewOffer }: OfferCardProps) {
           <div className="flex items-center justify-between text-[11px] sm:text-xs font-semibold pt-0.5">
             <div className="inline-flex items-center gap-1 bg-amber-50 text-amber-800 px-1.5 py-0.5 rounded-md font-bold shrink-0">
               <Star className="w-3 h-3 fill-current text-amber-500" />
-              <span>{offer.rating || 4.5}</span>
+              <span>{hasRating ? offer.rating.toFixed(1) : "New"}</span>
               <span className="text-amber-700/80 font-medium">({reviewNum})</span>
             </div>
 

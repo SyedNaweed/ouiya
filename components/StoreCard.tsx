@@ -42,7 +42,7 @@ export default function StoreCard({ business, onOpenShop }: StoreCardProps) {
         </span>
         <div className="flex items-center gap-1 bg-black/60 backdrop-blur-md text-amber-300 border border-white/10 px-2 py-0.5 rounded-lg text-[11px] font-black">
           <Star className="w-3 h-3 fill-current" />
-          <span>{business.rating || 4.8}</span>
+          <span>{business.rating && business.rating > 0 ? business.rating.toFixed(1) : "New"}</span>
         </div>
       </div>
 

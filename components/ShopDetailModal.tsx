@@ -62,25 +62,7 @@ export default function ShopDetailModal() {
       }
     });
 
-    // Mock initial customer reviews for Wireframe Image 4 alignment
-    const initialReviews = [
-      {
-        username: "Rahul Sharma",
-        rating: 5,
-        text: "Amazing food and excellent service. The ambience is so warm and cozy. Highly recommended!",
-        date: "2 days ago",
-        likes: 12
-      },
-      {
-        username: "Anitha Krishnan",
-        rating: 5,
-        text: "Food is really good. Loved the pizza and mocktails. Will visit again!",
-        date: "1 week ago",
-        likes: 8
-      }
-    ];
-
-    setLocalComments(initialReviews);
+    setLocalComments(Array.isArray(selectedShop.comments) ? selectedShop.comments : []);
     setCurrentImageIndex(0);
     setActiveTab("offers");
   }, [selectedShop, selectedOffer]);
@@ -198,8 +180,10 @@ export default function ShopDetailModal() {
             {/* Rating Box */}
             <div className="flex items-center gap-1.5 bg-emerald-600 text-white px-3 py-1.5 rounded-xl font-bold text-sm shadow-md">
               <Star className="w-4 h-4 fill-current" />
-              <span>{selectedShop.rating || 4.5}</span>
-              <span className="text-[10px] font-normal opacity-90">({selectedShop.reviewsCount || 128})</span>
+              <span>{selectedShop.rating && selectedShop.rating > 0 ? selectedShop.rating.toFixed(1) : "New"}</span>
+              <span className="text-[10px] font-normal opacity-90">
+                ({parseInt(String(selectedShop.reviewsCount || "0").replace(/\D/g, ""), 10) || 0})
+              </span>
             </div>
           </div>
         </div>

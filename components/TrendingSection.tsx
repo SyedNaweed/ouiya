@@ -78,7 +78,7 @@ export default function TrendingSection({
                   </div>
                   <div className="absolute top-2.5 right-2.5 bg-black/60 backdrop-blur-xs text-white text-[10.5px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1">
                     <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
-                    <span>{offer.rating || 4.8}</span>
+                    <span>{offer.rating && offer.rating > 0 ? offer.rating.toFixed(1) : "New"}</span>
                   </div>
                 </div>
 

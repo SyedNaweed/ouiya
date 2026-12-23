@@ -143,8 +143,19 @@ export default function OfferDetailModal() {
   const locationText = selectedOffer.location || storeBusiness?.address || "18, Mission Street, White Town, Puducherry – 605001";
   const estimatedDistanceLabel = getStoreDistanceLabel(userCoords, targetLat, targetLng);
   const distanceLabel = drivingDistanceLabel || estimatedDistanceLabel;
-  const ratingText = selectedOffer.rating ? selectedOffer.rating.toFixed(1) : (storeBusiness?.rating ? storeBusiness.rating.toFixed(1) : "4.8");
-  const reviewsCountText = selectedOffer.reviewsCount || (storeBusiness?.reviewsCount ?? "254");
+  const rawRating = selectedOffer.rating && selectedOffer.rating > 0
+    ? selectedOffer.rating
+    : (storeBusiness?.rating && storeBusiness.rating > 0 ? storeBusiness.rating : 0);
+  const realReviewsCount = localReviews.length > 0
+    ? localReviews.length
+    : parseInt(String(selectedOffer.reviewsCount || storeBusiness?.reviewsCount || "0").replace(/\D/g, ""), 10) || 0;
+  const computedAvgRating = localReviews.length > 0
+    ? localReviews.reduce((sum, r) => sum + (Number(r.rating) || 0), 0) / localReviews.length
+    : rawRating;
+  const hasRealRating = computedAvgRating > 0 && realReviewsCount > 0;
+  const ratingText = hasRealRating ? computedAvgRating.toFixed(1) : `New (${realReviewsCount})`;
+  const ratingPercent = hasRealRating ? Math.round((computedAvgRating / 5) * 100) : 0;
+  const reviewsCountText = `${realReviewsCount}`;
   const aboutText = selectedOffer.aboutOffer || selectedOffer.description || "Intensive steam therapy, relaxing scalp massage, hair nourishing masque, and professional blow-dry styling.";
 
   // Handle Add to Cart
@@ -680,44 +691,65 @@ export default function OfferDetailModal() {
               {activeTab === "reviews" && (
                 <div className="space-y-4 py-1">
                   {/* Rating Header Card */}
-                  <div className="bg-zinc-50 dark:bg-[#202024] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 flex items-center justify-between">
+                  <div className="bg-zinc-50 border border-zinc-200 rounded-2xl p-4 flex items-center justify-between">
                     <div>
-                      <span className="text-3xl font-black text-zinc-900 dark:text-white">{ratingText}</span>
-                      <div className="flex items-center gap-1 text-[#00A86B] mt-1">
+                      <span className="text-3xl font-black text-zinc-900">
+                        {hasRealRating ? computedAvgRating.toFixed(1) : "New"}
+                      </span>
+                      <div className="flex items-center gap-1 mt-1">
                         {[1, 2, 3, 4, 5].map((s) => (
-                          <Star key={s} className="w-3.5 h-3.5 fill-current" />
+                          <Star
+                            key={s}
+                            className={`w-3.5 h-3.5 ${
+                              hasRealRating && s <= Math.round(computedAvgRating)
+                                ? "text-[#00A86B] fill-current"
+                                : "text-zinc-300"
+                            }`}
+                          />
                         ))}
                       </div>
-                      <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1">
-                        Based on {reviewsCountText} verified ratings
+                      <p className="text-[11px] text-zinc-500 mt-1">
+                        {realReviewsCount > 0
+                          ? `Based on ${reviewsCountText} verified ${realReviewsCount === 1 ? "review" : "reviews"}`
+                          : "No reviews yet — be the first to review!"}
                       </p>
                     </div>
-                    <div className="text-right">
-                      <span className="bg-[#00A86B]/15 text-[#00A86B] font-bold text-xs px-3 py-1.5 rounded-full inline-block border border-[#00A86B]/30">
-                        Excellent (94%)
-                      </span>
-                    </div>
+                    {hasRealRating && (
+                      <div className="text-right">
+                        <span className="bg-[#00A86B]/15 text-[#00A86B] font-bold text-xs px-3 py-1.5 rounded-full inline-block border border-[#00A86B]/30">
+                          {ratingPercent >= 80 ? "Excellent" : ratingPercent >= 60 ? "Good" : "Rated"} ({ratingPercent}%)
+                        </span>
+                      </div>
+                    )}
                   </div>
 
                   {/* Reviews List */}
-                  <div className="space-y-3">
-                    {localReviews.map((rev, i) => (
-                      <div key={i} className="bg-zinc-50 dark:bg-[#1E1E1E] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-3.5 space-y-1.5">
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs font-bold text-zinc-900 dark:text-white">{rev.username}</span>
-                          <span className="text-[10px] text-zinc-500 dark:text-zinc-400">{rev.date}</span>
+                  {localReviews.length > 0 ? (
+                    <div className="space-y-3">
+                      {localReviews.map((rev, i) => (
+                        <div key={i} className="bg-zinc-50 border border-zinc-200 rounded-2xl p-3.5 space-y-1.5">
+                          <div className="flex items-center justify-between">
+                            <span className="text-xs font-bold text-zinc-900">{rev.username}</span>
+                            <span className="text-[10px] text-zinc-500">{rev.date}</span>
+                          </div>
+                          <div className="flex items-center gap-1 text-amber-400">
+                            {Array.from({ length: rev.rating }).map((_, s) => (
+                              <Star key={s} className="w-3 h-3 fill-current" />
+                            ))}
+                          </div>
+                          <p className="text-xs text-zinc-600 leading-relaxed">
+                            {rev.text}
+                          </p>
                         </div>
-                        <div className="flex items-center gap-1 text-amber-400">
-                          {Array.from({ length: rev.rating }).map((_, s) => (
-                            <Star key={s} className="w-3 h-3 fill-current" />
-                          ))}
-                        </div>
-                        <p className="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed">
-                          {rev.text}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="bg-white border border-dashed border-zinc-200 rounded-2xl p-5 text-center">
+                      <p className="text-xs font-semibold text-zinc-500">
+                        No customer reviews yet for {selectedOffer.businessName}.
+                      </p>
+                    </div>
+                  )}
 
                   {/* Add Review Form */}
                   <form onSubmit={handleAddReview} className="bg-zinc-50 dark:bg-[#202024] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-3.5 space-y-2.5">
