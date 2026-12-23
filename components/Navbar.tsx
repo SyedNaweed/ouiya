@@ -111,9 +111,9 @@ export default function Navbar() {
               <Link 
                 href="/" 
                 onClick={() => setTab("home")} 
-                className="flex items-center gap-2.5 group"
+                className="flex items-center gap-3 group"
               >
-                <div className="w-10 h-10 min-w-[40px] max-w-[40px] shrink-0 rounded-xl bg-white/10 backdrop-blur-md border border-white/20 p-1 flex items-center justify-center shadow-md group-hover:scale-105 transition-transform overflow-hidden">
+                <div className="w-11 h-11 min-w-[44px] max-w-[44px] shrink-0 rounded-2xl bg-white p-1 flex items-center justify-center shadow-lg shadow-black/15 ring-2 ring-white/40 group-hover:scale-105 transition-transform overflow-hidden">
                   <img 
                     src="/assets/icons/Logo.png" 
                     alt="Ouiya Logo" 
@@ -127,12 +127,12 @@ export default function Navbar() {
                 </div>
                 <div>
                   <div className="flex items-baseline leading-none">
-                    <span className="text-2xl font-black tracking-tight text-white font-sans drop-shadow-sm">
+                    <span className="text-[26px] font-black tracking-tight text-white font-sans drop-shadow-sm">
                       ouiya
                     </span>
-                    <span className="text-amber-300 text-2xl font-black">.</span>
+                    <span className="text-amber-300 text-[26px] font-black drop-shadow-xs">.</span>
                   </div>
-                  <span className="text-[10px] uppercase font-black tracking-widest text-white/80 block mt-0.5">
+                  <span className="text-[10px] uppercase font-black tracking-[0.16em] text-white/95 block mt-0.5">
                     Offers & Deals
                   </span>
                 </div>
@@ -365,17 +365,20 @@ export default function Navbar() {
                 <Link 
                   href="/" 
                   onClick={() => setTab("home")} 
-                  className="flex items-center gap-1.5 shrink-0 group"
+                  className="flex items-center gap-2 shrink-0 group"
                 >
-                  <div className="w-8 h-8 rounded-xl bg-white/15 border border-white/25 p-1 flex items-center justify-center shadow-xs">
+                  <div className="w-9 h-9 rounded-xl bg-white p-0.5 flex items-center justify-center shadow-md shadow-black/15 ring-1 ring-white/40 overflow-hidden">
                     <img
                       src="/assets/icons/Logo.png"
                       alt="Ouiya"
-                      className="w-full h-full object-contain filter drop-shadow-xs"
+                      className="w-full h-full object-contain"
+                      onError={(e) => {
+                        (e.currentTarget as HTMLImageElement).src = "/assets/images/logo.png";
+                      }}
                     />
                   </div>
                   <div className="leading-tight">
-                    <span className="text-base font-black tracking-tight text-white block">
+                    <span className="text-lg font-black tracking-tight text-white block drop-shadow-xs">
                       ouiya<span className="text-amber-300">.</span>
                     </span>
                   </div>
