@@ -879,16 +879,93 @@ export default function AppHome() {
             </section>
           )}
 
-          {/* ── 8b. HIGHEST OFFERS SECTION (Sorted by Highest Discount %) ── */}
+          {/* ── 7. INVITE & EARN + TOP LOCAL CATEGORIES ROW (Matches Mobile App #7 _InviteAndTopBrandsRow) ── */}
+          {isAll && (
+            <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 pt-2">
+              
+              {/* Invite & Earn Card */}
+              <div className="lg:col-span-5 bg-white border border-zinc-200 rounded-3xl p-5 sm:p-6 shadow-xs flex flex-col justify-between space-y-4">
+                <div className="space-y-2">
+                  <div className="w-12 h-12 rounded-2xl bg-amber-500/10 text-amber-500 flex items-center justify-center">
+                    <Gift className="w-6 h-6" />
+                  </div>
+                  <h4 className="text-lg font-black text-zinc-900">
+                    Invite Friends & Earn ₹50
+                  </h4>
+                  <p className="text-xs text-zinc-500 font-medium leading-relaxed">
+                    Share your referral code with friends. When they claim their first deal in Pondicherry, both of you get ₹50 coupon credits!
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2 pt-2">
+                  <div className="flex-1 bg-zinc-100 rounded-2xl px-4 py-2.5 font-mono font-black text-xs text-zinc-900 border border-dashed border-zinc-300 text-center tracking-wider">
+                    OUIYA-PONDY50
+                  </div>
+                  <button
+                    onClick={handleCopyReferral}
+                    className="bg-[#DC0101] text-white font-bold text-xs px-4 py-2.5 rounded-2xl shadow-sm hover:bg-[#B91C1C] transition-all flex items-center gap-1.5 cursor-pointer shrink-0"
+                  >
+                    {referralCopied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                    <span>{referralCopied ? "Copied" : "Copy"}</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Top Verified Local Categories */}
+              <div className="lg:col-span-7 bg-white border border-zinc-200 rounded-3xl p-5 sm:p-6 shadow-xs space-y-4">
+                <div className="flex justify-between items-center">
+                  <h4 className="text-base font-black text-zinc-900">
+                    Top Local Categories in Pondicherry
+                  </h4>
+                  <span className="text-[11px] font-bold text-zinc-400">
+                    Verified Deals
+                  </span>
+                </div>
+
+                <div className="flex overflow-x-auto no-scrollbar snap-x snap-mandatory gap-3 pb-1 -mx-1 px-1 sm:mx-0 sm:px-0 sm:pb-0 sm:overflow-visible sm:grid sm:grid-cols-3">
+                  {[
+                    { name: "French Cafes", count: "18+ Deals", tag: "Food" },
+                    { name: "Heritage Villas", count: "12+ Stays", tag: "Accommodation" },
+                    { name: "Aroma Massages", count: "15+ Packages", tag: "Spa Massage Center" },
+                    { name: "Royal Enfield", count: "9+ Rentals", tag: "Two Wheeler Rental" },
+                    { name: "Mangrove Cruises", count: "8+ Boats", tag: "Boating Service" },
+                    { name: "Craft Breweries", count: "14+ Passes", tag: "Night Life" },
+                  ].map((brand) => (
+                    <div
+                      key={brand.name}
+                      onClick={() => {
+                        setSelectedCategory(brand.tag);
+                        window.scrollTo({ top: 0, behavior: "smooth" });
+                      }}
+                      className="w-[46vw] max-w-[190px] sm:w-auto sm:max-w-none shrink-0 snap-start p-3.5 rounded-2xl bg-zinc-50 border border-zinc-200 hover:border-[#DC0101] transition-all cursor-pointer group"
+                    >
+                      <span className="text-[10px] font-extrabold uppercase text-[#DC0101] block truncate">
+                        {brand.tag}
+                      </span>
+                      <p className="text-xs font-black text-zinc-900 mt-1 group-hover:text-[#DC0101] transition-colors truncate">
+                        {brand.name}
+                      </p>
+                      <span className="text-[10px] text-zinc-400 font-bold block mt-0.5">
+                        {brand.count}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+            </section>
+          )}
+
+          {/* ── 8. HIGHEST OFFERS SECTION (Sorted by Highest Discount %) ── */}
           {isAll && highestOffers.length > 0 && (
             <section className="space-y-4 pt-2">
-              <div className="flex justify-between items-center border-b border-zinc-200/80 dark:border-zinc-800/80 pb-2.5">
+              <div className="flex justify-between items-center border-b border-zinc-200/80 pb-2.5">
                 <div>
-                  <h2 className="text-lg sm:text-xl font-black text-zinc-900 dark:text-white flex items-center gap-2 tracking-tight">
+                  <h2 className="text-lg sm:text-xl font-black text-zinc-900 flex items-center gap-2 tracking-tight">
                     <Flame className="w-5 h-5 text-[#DC0101]" />
                     <span>Highest Offers</span>
                   </h2>
-                  <p className="text-xs text-zinc-500 dark:text-zinc-400 font-medium">
+                  <p className="text-xs text-zinc-500 font-medium">
                     Biggest percentage discounts available right now in Pondicherry
                   </p>
                 </div>
@@ -914,16 +991,16 @@ export default function AppHome() {
             </section>
           )}
 
-          {/* ── 8c. BEST PRICE OFFERS SECTION (Sorted by Lowest Deal Price) ── */}
+          {/* ── 9. BEST PRICE OFFERS SECTION (Sorted by Lowest Deal Price) ── */}
           {isAll && bestPriceOffers.length > 0 && (
             <section className="space-y-4 pt-2">
-              <div className="flex justify-between items-center border-b border-zinc-200/80 dark:border-zinc-800/80 pb-2.5">
+              <div className="flex justify-between items-center border-b border-zinc-200/80 pb-2.5">
                 <div>
-                  <h2 className="text-lg sm:text-xl font-black text-zinc-900 dark:text-white flex items-center gap-2 tracking-tight">
+                  <h2 className="text-lg sm:text-xl font-black text-zinc-900 flex items-center gap-2 tracking-tight">
                     <Tag className="w-5 h-5 text-emerald-600" />
                     <span>Best Price Offers</span>
                   </h2>
-                  <p className="text-xs text-zinc-500 dark:text-zinc-400 font-medium">
+                  <p className="text-xs text-zinc-500 font-medium">
                     Top budget-friendly deals starting at the lowest prices
                   </p>
                 </div>
@@ -949,86 +1026,9 @@ export default function AppHome() {
             </section>
           )}
 
-          {/* ── 9. SECTION 6: DEDICATED TOP BRANDS SECTION (Matching Mobile App _TopBrandsSection) ── */}
+          {/* ── 10. DEDICATED TOP BRANDS SECTION ── */}
           {isAll && (
             <BrandsSection />
-          )}
-
-          {/* ── 10. SECTION 7: INVITE & EARN + TOP LOCAL CATEGORIES ROW (Matching _InviteAndTopBrandsRow) ── */}
-          {isAll && (
-            <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 pt-2">
-              
-              {/* Invite & Earn Card */}
-              <div className="lg:col-span-5 bg-white dark:bg-[#1E1E1E] border border-zinc-200 dark:border-[#27272A] rounded-3xl p-5 sm:p-6 shadow-xs flex flex-col justify-between space-y-4">
-                <div className="space-y-2">
-                  <div className="w-12 h-12 rounded-2xl bg-amber-500/10 text-amber-500 flex items-center justify-center">
-                    <Gift className="w-6 h-6" />
-                  </div>
-                  <h4 className="text-lg font-black text-zinc-900 dark:text-white">
-                    Invite Friends & Earn ₹50
-                  </h4>
-                  <p className="text-xs text-zinc-500 dark:text-zinc-400 font-medium leading-relaxed">
-                    Share your referral code with friends. When they claim their first deal in Pondicherry, both of you get ₹50 coupon credits!
-                  </p>
-                </div>
-
-                <div className="flex items-center gap-2 pt-2">
-                  <div className="flex-1 bg-zinc-100 dark:bg-zinc-800 rounded-2xl px-4 py-2.5 font-mono font-black text-xs text-zinc-900 dark:text-white border border-dashed border-zinc-300 dark:border-zinc-700 text-center tracking-wider">
-                    OUIYA-PONDY50
-                  </div>
-                  <button
-                    onClick={handleCopyReferral}
-                    className="bg-[#DC0101] text-white font-bold text-xs px-4 py-2.5 rounded-2xl shadow-sm hover:bg-[#B91C1C] transition-all flex items-center gap-1.5 cursor-pointer shrink-0"
-                  >
-                    {referralCopied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                    <span>{referralCopied ? "Copied" : "Copy"}</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Top Verified Local Categories */}
-              <div className="lg:col-span-7 bg-white dark:bg-[#1E1E1E] border border-zinc-200 dark:border-[#27272A] rounded-3xl p-5 sm:p-6 shadow-xs space-y-4">
-                <div className="flex justify-between items-center">
-                  <h4 className="text-base font-black text-zinc-900 dark:text-white">
-                    Top Local Categories in Pondicherry
-                  </h4>
-                  <span className="text-[11px] font-bold text-zinc-400">
-                    Verified Deals
-                  </span>
-                </div>
-
-                <div className="flex overflow-x-auto no-scrollbar snap-x snap-mandatory gap-3 pb-1 -mx-1 px-1 sm:mx-0 sm:px-0 sm:pb-0 sm:overflow-visible sm:grid sm:grid-cols-3">
-                  {[
-                    { name: "French Cafes", count: "18+ Deals", tag: "Food" },
-                    { name: "Heritage Villas", count: "12+ Stays", tag: "Accommodation" },
-                    { name: "Aroma Massages", count: "15+ Packages", tag: "Spa Massage Center" },
-                    { name: "Royal Enfield", count: "9+ Rentals", tag: "Two Wheeler Rental" },
-                    { name: "Mangrove Cruises", count: "8+ Boats", tag: "Boating Service" },
-                    { name: "Craft Breweries", count: "14+ Passes", tag: "Night Life" },
-                  ].map((brand) => (
-                    <div
-                      key={brand.name}
-                      onClick={() => {
-                        setSelectedCategory(brand.tag);
-                        window.scrollTo({ top: 0, behavior: "smooth" });
-                      }}
-                      className="w-[46vw] max-w-[190px] sm:w-auto sm:max-w-none shrink-0 snap-start p-3.5 rounded-2xl bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-150 dark:border-zinc-800 hover:border-[#DC0101] transition-all cursor-pointer group"
-                    >
-                      <span className="text-[10px] font-extrabold uppercase text-[#DC0101] dark:text-red-400 block truncate">
-                        {brand.tag}
-                      </span>
-                      <p className="text-xs font-black text-zinc-900 dark:text-white mt-1 group-hover:text-[#DC0101] transition-colors truncate">
-                        {brand.name}
-                      </p>
-                      <span className="text-[10px] text-zinc-400 font-bold block mt-0.5">
-                        {brand.count}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-            </section>
           )}
 
           {/* ── 9. SECTION 6: DISCOVER PONDICHERRY HIGHLIGHTS ── */}
