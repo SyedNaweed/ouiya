@@ -104,10 +104,10 @@ export default function Navbar() {
         <div className="max-w-[1600px] mx-auto px-3 sm:px-6 lg:px-8">
           
           {/* DESKTOP HEADER ROW */}
-          <div className="hidden md:flex h-18 lg:h-20 items-center justify-between gap-4">
+          <div className="hidden lg:flex h-20 items-center justify-between gap-2.5 xl:gap-4 min-w-0">
             
             {/* Left: Brand Logo & Location */}
-            <div className="flex items-center gap-4 shrink-0">
+            <div className="flex items-center gap-2.5 xl:gap-4 shrink-0">
               <Link 
                 href="/" 
                 onClick={() => setTab("home")} 
@@ -146,7 +146,7 @@ export default function Navbar() {
               >
                 <MapPin className="w-3.5 h-3.5 text-amber-300 shrink-0" />
                 <div className="text-left leading-tight">
-                  <span className="block font-black text-xs truncate max-w-[130px] lg:max-w-[180px]">
+                  <span className="block font-black text-xs truncate max-w-[120px] xl:max-w-[180px]">
                     {location}
                   </span>
                 </div>
@@ -155,7 +155,7 @@ export default function Navbar() {
             </div>
 
             {/* Center: Flipkart-style Search Bar */}
-            <div className="flex-1 max-w-xl mx-2">
+            <div className="flex-1 min-w-[180px] max-w-xl mx-1 xl:mx-2">
               <form onSubmit={handleSearchSubmit} className="relative">
                 <div className="flex items-center bg-white dark:bg-[#1e1e1e] rounded-full shadow-md border border-white/20 overflow-hidden px-3.5 py-1.5 lg:py-2 transition-all focus-within:ring-2 focus-within:ring-white">
                   <Search className="w-4 h-4 text-zinc-400 shrink-0 mr-2" />
@@ -302,8 +302,8 @@ export default function Navbar() {
             </div>
           </div>
 
-          {/* MOBILE HEADER (Matches Mobile App Screenshot 4 & App Bar) */}
-          <div className="md:hidden py-2 space-y-2">
+          {/* MOBILE & TABLET HEADER (Prevents horizontal overflow below 1024px) */}
+          <div className="lg:hidden py-2 space-y-2">
             
             {selectedCategory && selectedCategory !== "All" ? (
               /* Category Mode: Matches Mobile App Screenshots 4 & 5 (Food • Cafe with Back Arrow & Actions) */
