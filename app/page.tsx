@@ -733,7 +733,7 @@ export default function AppHome() {
           {isAll && (
             promoBanners.length > 0 ? (
               <section className="space-y-2.5">
-                <div className="relative w-full h-40 sm:h-56 md:h-72 lg:h-[340px] xl:h-[380px] rounded-3xl overflow-hidden shadow-lg border border-zinc-200/80 dark:border-[#27272A] group cursor-pointer bg-zinc-900">
+                <div className="relative w-full max-w-5xl mx-auto aspect-[16/9] sm:aspect-[21/9] md:aspect-auto md:h-[250px] lg:h-[280px] rounded-2xl sm:rounded-3xl overflow-hidden shadow-md border border-zinc-200/80 group cursor-pointer bg-zinc-900">
                   {(() => {
                     const activePromo = promoBanners[promoCarouselIndex % promoBanners.length] || promoBanners[0];
                     return (
@@ -753,19 +753,18 @@ export default function AppHome() {
                           }
                         }}
                       >
-                        {/* Blurred Ambient Fill for wide laptop/desktop screens */}
+                        {/* Subtle ambient fill on wider screens */}
                         <img
                           src={activePromo.imageUrl}
                           alt=""
                           aria-hidden="true"
-                          className="hidden md:block absolute inset-0 w-full h-full object-cover scale-110 blur-2xl opacity-60 pointer-events-none"
+                          className="hidden md:block absolute inset-0 w-full h-full object-cover scale-110 blur-2xl opacity-55 pointer-events-none"
                         />
                         <img
                           src={activePromo.imageUrl}
                           alt="Promotional Offer"
-                          className="relative z-[1] w-full h-full object-cover md:object-contain transition-transform duration-500 group-hover:scale-[1.02]"
+                          className="relative z-[1] w-full h-full object-cover md:object-contain transition-transform duration-500 group-hover:scale-[1.015]"
                         />
-                        <div className="absolute inset-0 z-[2] bg-gradient-to-t from-black/35 via-transparent to-transparent pointer-events-none" />
                       </div>
                     );
                   })()}

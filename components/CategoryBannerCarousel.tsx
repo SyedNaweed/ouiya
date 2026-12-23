@@ -169,57 +169,36 @@ export default function CategoryBannerCarousel({
   };
 
   return (
-    <div className="relative w-full rounded-3xl overflow-hidden shadow-xl border border-border-main group bg-zinc-900">
-      {/* Active Slide Image (full-bleed on mobile; ambient backdrop + uncropped contain on laptop/desktop) */}
+    <div className="relative w-full max-w-5xl mx-auto rounded-2xl sm:rounded-3xl overflow-hidden shadow-md border border-zinc-200/80 group bg-zinc-900">
+      {/* Clean clickable banner image with zero overlaid text or buttons */}
       <div 
-        className="relative h-44 sm:h-60 md:h-72 lg:h-[360px] xl:h-[400px] w-full overflow-hidden cursor-pointer flex items-center justify-center"
+        className="relative w-full aspect-[16/9] sm:aspect-[21/9] md:aspect-auto md:h-[260px] lg:h-[290px] overflow-hidden cursor-pointer flex items-center justify-center"
         onClick={handleBannerClick}
+        role="button"
+        tabIndex={0}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            handleBannerClick();
+          }
+        }}
+        aria-label={currentBanner.title || "View featured offer"}
       >
-        {/* Blurred Ambient Fill for wide laptop/desktop screens */}
+        {/* Subtle ambient fill on wider screens so there are no harsh black bars */}
         <img
           src={currentBanner.imageUrl || "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=1200&auto=format&fit=crop&q=80"}
           alt=""
           aria-hidden="true"
-          className="hidden md:block absolute inset-0 w-full h-full object-cover scale-110 blur-2xl opacity-60 pointer-events-none"
+          className="hidden md:block absolute inset-0 w-full h-full object-cover scale-110 blur-2xl opacity-55 pointer-events-none"
         />
         <img
           src={currentBanner.imageUrl || "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=1200&auto=format&fit=crop&q=80"}
-          alt={currentBanner.title || "Category Banner"}
+          alt={currentBanner.title || "Featured Offer"}
           onError={(e) => {
             (e.currentTarget as HTMLImageElement).src = "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=1200&auto=format&fit=crop&q=80";
           }}
-          className="relative z-[1] w-full h-full object-cover md:object-contain transition-all duration-700 ease-out"
+          className="relative z-[1] w-full h-full object-cover md:object-contain transition-transform duration-500 ease-out group-hover:scale-[1.015]"
         />
-
-        {/* Gradient Overlay */}
-        <div className="absolute inset-0 z-[2] bg-gradient-to-t from-black/80 via-black/25 to-transparent flex flex-col justify-end p-5 sm:p-7">
-          <div className="max-w-xl space-y-2 z-10">
-            {currentBanner.subtitle && (
-              <span className="bg-primary text-white text-[9px] sm:text-[10px] font-black uppercase px-2.5 py-1 rounded-full tracking-wider shadow-sm inline-flex items-center gap-1">
-                <Sparkles className="w-3 h-3" />
-                <span>{currentBanner.subtitle}</span>
-              </span>
-            )}
-            {currentBanner.title && (
-              <h3 className="text-xl sm:text-2xl md:text-3xl font-black text-white leading-tight drop-shadow-md">
-                {currentBanner.title}
-              </h3>
-            )}
-
-            {/* Shop Now CTA Button matching Mobile App */}
-            <div className="pt-1">
-              <button
-                onClick={handleBannerClick}
-                className="inline-flex items-center gap-2 px-3.5 py-1.5 bg-white text-[#DC0101] hover:bg-zinc-100 rounded-full text-xs font-black shadow-lg transition-all hover:scale-105 active:scale-95 cursor-pointer"
-              >
-                <span>Shop Now</span>
-                <span className="w-4 h-4 rounded-full bg-[#DC0101] text-white flex items-center justify-center">
-                  <ChevronRight className="w-3 h-3 stroke-[3]" />
-                </span>
-              </button>
-            </div>
-          </div>
-        </div>
       </div>
 
       {/* Navigation Arrows (visible if > 1 banner) */}
