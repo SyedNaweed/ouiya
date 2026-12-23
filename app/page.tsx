@@ -641,12 +641,12 @@ export default function AppHome() {
           {isAll && (
             promoBanners.length > 0 ? (
               <section className="space-y-2.5">
-                <div className="relative w-full h-36 sm:h-44 md:h-52 rounded-3xl overflow-hidden shadow-lg border border-zinc-200/80 dark:border-[#27272A] group cursor-pointer bg-zinc-900">
+                <div className="relative w-full h-40 sm:h-56 md:h-72 lg:h-[340px] xl:h-[380px] rounded-3xl overflow-hidden shadow-lg border border-zinc-200/80 dark:border-[#27272A] group cursor-pointer bg-zinc-900">
                   {(() => {
                     const activePromo = promoBanners[promoCarouselIndex % promoBanners.length] || promoBanners[0];
                     return (
                       <div
-                        className="w-full h-full relative"
+                        className="w-full h-full relative flex items-center justify-center"
                         onClick={() => {
                           if (activePromo.redirectType === "store" && activePromo.targetShopId) {
                             openShopDetails(activePromo.targetShopId);
@@ -661,12 +661,19 @@ export default function AppHome() {
                           }
                         }}
                       >
+                        {/* Blurred Ambient Fill for wide laptop/desktop screens */}
+                        <img
+                          src={activePromo.imageUrl}
+                          alt=""
+                          aria-hidden="true"
+                          className="hidden md:block absolute inset-0 w-full h-full object-cover scale-110 blur-2xl opacity-60 pointer-events-none"
+                        />
                         <img
                           src={activePromo.imageUrl}
                           alt="Promotional Offer"
-                          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+                          className="relative z-[1] w-full h-full object-cover md:object-contain transition-transform duration-500 group-hover:scale-[1.02]"
                         />
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent pointer-events-none" />
+                        <div className="absolute inset-0 z-[2] bg-gradient-to-t from-black/35 via-transparent to-transparent pointer-events-none" />
                       </div>
                     );
                   })()}

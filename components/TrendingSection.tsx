@@ -67,7 +67,7 @@ export default function TrendingSection({
             >
               <div className="space-y-3">
                 {/* Image & Discount Badge */}
-                <div className="relative w-full h-36 rounded-2xl overflow-hidden bg-zinc-100 dark:bg-zinc-800">
+                <div className="relative w-full aspect-4/3 rounded-2xl overflow-hidden bg-zinc-100 dark:bg-zinc-800">
                   <img
                     src={offer.businessLogo || "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=500"}
                     alt={offer.title}

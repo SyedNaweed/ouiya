@@ -169,23 +169,30 @@ export default function CategoryBannerCarousel({
   };
 
   return (
-    <div className="relative w-full rounded-3xl overflow-hidden shadow-xl border border-border-main group bg-surface-elevated">
-      {/* Active Slide Image */}
+    <div className="relative w-full rounded-3xl overflow-hidden shadow-xl border border-border-main group bg-zinc-900">
+      {/* Active Slide Image (full-bleed on mobile; ambient backdrop + uncropped contain on laptop/desktop) */}
       <div 
-        className="relative h-40 sm:h-48 md:h-56 lg:h-64 w-full overflow-hidden cursor-pointer"
+        className="relative h-44 sm:h-60 md:h-72 lg:h-[360px] xl:h-[400px] w-full overflow-hidden cursor-pointer flex items-center justify-center"
         onClick={handleBannerClick}
       >
+        {/* Blurred Ambient Fill for wide laptop/desktop screens */}
+        <img
+          src={currentBanner.imageUrl || "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=1200&auto=format&fit=crop&q=80"}
+          alt=""
+          aria-hidden="true"
+          className="hidden md:block absolute inset-0 w-full h-full object-cover scale-110 blur-2xl opacity-60 pointer-events-none"
+        />
         <img
           src={currentBanner.imageUrl || "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=1200&auto=format&fit=crop&q=80"}
           alt={currentBanner.title || "Category Banner"}
           onError={(e) => {
             (e.currentTarget as HTMLImageElement).src = "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=1200&auto=format&fit=crop&q=80";
           }}
-          className="w-full h-full object-cover transition-all duration-700 ease-out"
+          className="relative z-[1] w-full h-full object-cover md:object-contain transition-all duration-700 ease-out"
         />
 
         {/* Gradient Overlay */}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent flex flex-col justify-end p-5 sm:p-7">
+        <div className="absolute inset-0 z-[2] bg-gradient-to-t from-black/80 via-black/25 to-transparent flex flex-col justify-end p-5 sm:p-7">
           <div className="max-w-xl space-y-2 z-10">
             {currentBanner.subtitle && (
               <span className="bg-primary text-white text-[9px] sm:text-[10px] font-black uppercase px-2.5 py-1 rounded-full tracking-wider shadow-sm inline-flex items-center gap-1">
