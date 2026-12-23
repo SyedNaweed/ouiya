@@ -20,10 +20,11 @@ import {
   Phone, 
   MessageCircle, 
   Clock, 
+  Calendar,
   CheckCircle2, 
   ExternalLink 
 } from "lucide-react";
-import { getOffers, getBusinessesFromFirebase, Business, Offer, getStoreDistanceLabel } from "../lib/db";
+import { getOffers, getBusinessesFromFirebase, Business, Offer, getStoreDistanceLabel, fetchDrivingDistanceLabel } from "../lib/db";
 
 export default function OfferDetailModal() {
   const { 
@@ -42,6 +43,7 @@ export default function OfferDetailModal() {
   const [storeOffers, setStoreOffers] = useState<Offer[]>([]);
   const [storeBusiness, setStoreBusiness] = useState<Business | null>(null);
   const [addedToCartToast, setAddedToCartToast] = useState(false);
+  const [drivingDistanceLabel, setDrivingDistanceLabel] = useState<string | null>(null);
   
   // Claimed voucher modal state
   const [claimedCoupon, setClaimedCoupon] = useState<{
@@ -86,6 +88,21 @@ export default function OfferDetailModal() {
     });
   }, [selectedOffer]);
 
+  const targetLat = selectedOffer ? (selectedOffer.lat ?? storeBusiness?.lat) : undefined;
+  const targetLng = selectedOffer ? (selectedOffer.lng ?? storeBusiness?.lng) : undefined;
+
+  useEffect(() => {
+    let active = true;
+    setDrivingDistanceLabel(null);
+    if (!userCoords || targetLat === undefined || targetLng === undefined) return;
+    fetchDrivingDistanceLabel(userCoords, targetLat, targetLng).then((label) => {
+      if (active && label) setDrivingDistanceLabel(label);
+    });
+    return () => {
+      active = false;
+    };
+  }, [userCoords?.lat, userCoords?.lng, targetLat, targetLng]);
+
   if (!selectedOffer) return null;
 
   // Other offers from this store (excluding current one)
@@ -103,17 +120,20 @@ export default function OfferDetailModal() {
   // Store metadata (handles both ISO dates and DD/MM/YYYY strings cleanly)
   const validTill = (() => {
     const raw = (selectedOffer.expiryDate || "").trim();
-    if (!raw) return "31/12/2026";
-    if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(raw)) return raw;
+    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    if (!raw) return "31 Dec 2026";
+    const dmy = raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+    if (dmy) {
+      const mIdx = Math.max(0, Math.min(11, parseInt(dmy[2], 10) - 1));
+      return `${parseInt(dmy[1], 10)} ${months[mIdx]} ${dmy[3]}`;
+    }
     const parsed = new Date(raw);
-    return Number.isNaN(parsed.getTime()) ? "31/12/2026" : parsed.toLocaleDateString("en-GB");
+    if (Number.isNaN(parsed.getTime())) return "31 Dec 2026";
+    return `${parsed.getDate()} ${months[parsed.getMonth()]} ${parsed.getFullYear()}`;
   })();
   const locationText = selectedOffer.location || storeBusiness?.address || "18, Mission Street, White Town, Puducherry – 605001";
-  const distanceLabel = getStoreDistanceLabel(
-    userCoords,
-    selectedOffer.lat ?? storeBusiness?.lat,
-    selectedOffer.lng ?? storeBusiness?.lng
-  );
+  const estimatedDistanceLabel = getStoreDistanceLabel(userCoords, targetLat, targetLng);
+  const distanceLabel = drivingDistanceLabel || estimatedDistanceLabel;
   const ratingText = selectedOffer.rating ? selectedOffer.rating.toFixed(1) : (storeBusiness?.rating ? storeBusiness.rating.toFixed(1) : "4.8");
   const reviewsCountText = selectedOffer.reviewsCount || (storeBusiness?.reviewsCount ?? "254");
   const aboutText = selectedOffer.aboutOffer || selectedOffer.description || "Intensive steam therapy, relaxing scalp massage, hair nourishing masque, and professional blow-dry styling.";
@@ -343,85 +363,76 @@ export default function OfferDetailModal() {
                     </button>
                   </div>
 
-                  {/* 2. Store Name, Location & Star Rating */}
-                  <div className="pt-0.5">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex-1 min-w-0">
-                        <h2 className="text-xl sm:text-2xl font-black text-zinc-900 dark:text-white tracking-tight leading-snug">
+                  {/* 2. Store Info Card (Matching Mobile App Layout) */}
+                  <div className="bg-white border border-zinc-200/90 rounded-2xl p-3.5 shadow-2xs flex items-start gap-3">
+                    <div className="w-14 h-14 rounded-xl overflow-hidden bg-zinc-100 shrink-0 border border-zinc-200/80">
+                      <img
+                        src={storeBusiness?.logoUrl || selectedOffer.businessLogo}
+                        alt={selectedOffer.businessName}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-start justify-between gap-2">
+                        <h2 className="text-base sm:text-lg font-black text-zinc-900 tracking-tight leading-snug truncate">
                           {selectedOffer.businessName}
                         </h2>
-                        <p className="text-xs text-zinc-500 dark:text-zinc-400 font-medium mt-1 flex items-center gap-1.5 leading-tight flex-wrap">
-                          <MapPin className="w-3.5 h-3.5 text-[#DC0101] shrink-0" />
-                          <span className="truncate">{locationText}</span>
-                          {distanceLabel && (
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-red-50 text-[#DC0101] border border-red-200 text-[10px] font-extrabold shrink-0">
-                              {distanceLabel} away
-                            </span>
-                          )}
-                        </p>
+                        <div className="flex items-center gap-1 bg-[#00A86B] text-white px-2 py-0.5 rounded-lg text-[11px] font-black shadow-xs shrink-0">
+                          <Star className="w-3 h-3 fill-current" />
+                          <span>{ratingText}</span>
+                        </div>
                       </div>
-
-                      {/* Rating Badge */}
-                      <div className="flex items-center gap-1 bg-[#00A86B] text-white px-2.5 py-1 rounded-xl text-xs font-black shadow-sm shrink-0">
-                        <Star className="w-3.5 h-3.5 fill-current" />
-                        <span>{ratingText}</span>
-                      </div>
+                      <p className="text-xs text-zinc-500 font-semibold mt-0.5 truncate">
+                        On {selectedOffer.subcategory || selectedOffer.category || selectedOffer.title}
+                      </p>
+                      <p className="text-xs text-zinc-700 font-medium mt-1.5 flex items-center gap-1 leading-tight">
+                        <MapPin className="w-3.5 h-3.5 text-[#DC0101] shrink-0" />
+                        <span className="truncate">
+                          {distanceLabel ? `${distanceLabel} • ${locationText}` : locationText}
+                        </span>
+                      </p>
                     </div>
-
-                    {/* Offer Title */}
-                    <h3 className="text-sm sm:text-base font-bold text-zinc-800 dark:text-zinc-200 mt-2.5 leading-snug">
-                      {selectedOffer.title}
-                    </h3>
                   </div>
 
-                  {/* 3. Three-Column Price Comparison Card */}
-                  <div className="bg-zinc-50 dark:bg-[#202024] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-3.5 grid grid-cols-3 divide-x divide-zinc-200 dark:divide-zinc-800 text-center">
-                    <div className="px-2">
-                      <span className="text-[10px] font-extrabold uppercase text-zinc-500 dark:text-zinc-400 tracking-wider block">
-                        ORIGINAL PRICE
+                  {/* 3. Three-Column Price Comparison Card (Matching Mobile App) */}
+                  <div className="bg-white border border-zinc-200/90 rounded-2xl p-4 shadow-2xs grid grid-cols-3 divide-x divide-zinc-200/80">
+                    <div className="pr-2">
+                      <span className="text-[11px] font-semibold text-zinc-500 block">
+                        Original Price
                       </span>
-                      <span className="text-sm sm:text-base font-bold text-zinc-400 line-through mt-1 block">
+                      <span className="text-base sm:text-lg font-bold text-zinc-400 line-through mt-1 block">
                         ₹{originalPrice}
                       </span>
                     </div>
 
-                    <div className="px-2">
-                      <span className="text-[10px] font-extrabold uppercase text-[#DC0101] tracking-wider block">
-                        OFFER PRICE
+                    <div className="px-3">
+                      <span className="text-[11px] font-bold text-[#DC0101] block">
+                        Offer Price
                       </span>
-                      <span className="text-lg sm:text-xl font-black text-[#DC0101] mt-0.5 block">
+                      <span className="text-xl sm:text-2xl font-black text-[#DC0101] mt-0.5 block leading-tight">
                         ₹{ouiyaPrice}
                       </span>
                     </div>
 
-                    <div className="px-2">
-                      <span className="text-[10px] font-extrabold uppercase text-emerald-600 dark:text-[#00E676] tracking-wider block">
-                        YOU SAVE
+                    <div className="pl-3">
+                      <span className="text-[11px] font-semibold text-zinc-500 block">
+                        You Save
                       </span>
-                      <span className="text-sm sm:text-base font-black text-emerald-600 dark:text-[#00E676] mt-1 block">
-                        ₹{youSaveAmount}
+                      <span className="text-xs sm:text-sm font-black text-[#00A86B] mt-1.5 block leading-tight">
+                        ₹{youSaveAmount} ({discountPercent}% OFF)
                       </span>
                     </div>
                   </div>
 
-                  {/* 4. Four Stat Badges in a Single Row */}
-                  <div className="grid grid-cols-4 gap-2 text-center">
-                    <div className="bg-zinc-50 dark:bg-[#202024] border border-zinc-200 dark:border-zinc-800/80 p-2.5 rounded-xl">
-                      <span className="text-[9px] text-zinc-500 dark:text-zinc-400 block font-semibold">Valid Till</span>
-                      <span className="text-xs font-black text-zinc-900 dark:text-white block mt-0.5 truncate">{validTill}</span>
+                  {/* 4. Valid Till Row Card (Matching Mobile App) */}
+                  <div className="bg-white border border-zinc-200/90 rounded-2xl px-4 py-3 shadow-2xs flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="w-9 h-9 rounded-xl bg-red-50 flex items-center justify-center shrink-0">
+                        <Calendar className="w-4 h-4 text-[#DC0101]" />
+                      </div>
+                      <span className="text-sm font-semibold text-zinc-500">Valid Till</span>
                     </div>
-                    <div className="bg-zinc-50 dark:bg-[#202024] border border-zinc-200 dark:border-zinc-800/80 p-2.5 rounded-xl">
-                      <span className="text-[9px] text-zinc-500 dark:text-zinc-400 block font-semibold">Min Bill</span>
-                      <span className="text-xs font-black text-zinc-900 dark:text-white block mt-0.5">₹{ouiyaPrice}</span>
-                    </div>
-                    <div className="bg-zinc-50 dark:bg-[#202024] border border-zinc-200 dark:border-zinc-800/80 p-2.5 rounded-xl">
-                      <span className="text-[9px] text-zinc-500 dark:text-zinc-400 block font-semibold">Max Discount</span>
-                      <span className="text-xs font-black text-zinc-900 dark:text-white block mt-0.5">₹1000</span>
-                    </div>
-                    <div className="bg-zinc-50 dark:bg-[#202024] border border-zinc-200 dark:border-zinc-800/80 p-2.5 rounded-xl">
-                      <span className="text-[9px] text-zinc-500 dark:text-zinc-400 block font-semibold">Use While</span>
-                      <span className="text-xs font-black text-zinc-900 dark:text-white block mt-0.5">Dine-in</span>
-                    </div>
+                    <span className="text-sm font-black text-zinc-900">{validTill}</span>
                   </div>
 
                   {/* 5. Extra Savings Referral Card */}

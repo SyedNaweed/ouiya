@@ -1294,8 +1294,17 @@ export function calculateDistanceKm(lat1: number, lng1: number, lat2: number, ln
 
 export function formatDistance(km: number): string {
   if (!Number.isFinite(km) || km < 0) return "";
-  if (km < 1) return `${Math.max(50, Math.round(km * 1000))} m`;
-  return km < 10 ? `${km.toFixed(1)} km` : `${Math.round(km)} km`;
+  const meters = km * 1000;
+  if (meters < 1000) return `${Math.round(meters)} m`;
+  if (km >= 100) return `${Math.round(km)} km`;
+  return `${km.toFixed(1)} km`;
+}
+
+// Road curvature multiplier matching mobile app LocationService (calibrated for Indian roads)
+function getRoadMultiplier(straightMeters: number): number {
+  if (straightMeters < 5000) return 1.22;
+  if (straightMeters < 30000) return 1.28;
+  return 1.36;
 }
 
 export function getStoreDistanceLabel(
@@ -1310,11 +1319,73 @@ export function getStoreDistanceLabel(
     typeof lat !== "number" ||
     typeof lng !== "number" ||
     !Number.isFinite(lat) ||
-    !Number.isFinite(lng)
+    !Number.isFinite(lng) ||
+    (lat === 0 && lng === 0)
   ) {
     return null;
   }
-  return formatDistance(calculateDistanceKm(userCoords.lat, userCoords.lng, lat, lng));
+  const straightMeters = calculateDistanceKm(userCoords.lat, userCoords.lng, lat, lng) * 1000;
+  const roadMeters = straightMeters * getRoadMultiplier(straightMeters);
+  return formatDistance(roadMeters / 1000);
+}
+
+const roadDistanceCache = new Map<string, string>();
+
+// Fetches exact turn-by-turn road driving distance via OSRM (matching mobile app LocationService.getDrivingDistanceMeters)
+export async function fetchDrivingDistanceLabel(
+  userCoords: { lat: number; lng: number } | null | undefined,
+  lat?: number,
+  lng?: number
+): Promise<string | null> {
+  if (
+    !userCoords ||
+    typeof userCoords.lat !== "number" ||
+    typeof userCoords.lng !== "number" ||
+    typeof lat !== "number" ||
+    typeof lng !== "number" ||
+    !Number.isFinite(lat) ||
+    !Number.isFinite(lng) ||
+    (lat === 0 && lng === 0)
+  ) {
+    return null;
+  }
+
+  const cacheKey = `${userCoords.lat.toFixed(3)},${userCoords.lng.toFixed(3)}->${lat.toFixed(3)},${lng.toFixed(3)}`;
+  if (roadDistanceCache.has(cacheKey)) {
+    return roadDistanceCache.get(cacheKey)!;
+  }
+
+  const straightMeters = calculateDistanceKm(userCoords.lat, userCoords.lng, lat, lng) * 1000;
+  if (straightMeters < 100) {
+    const label = formatDistance(straightMeters / 1000);
+    roadDistanceCache.set(cacheKey, label);
+    return label;
+  }
+
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 3500);
+    const res = await fetch(
+      `https://router.project-osrm.org/route/v1/driving/${userCoords.lng},${userCoords.lat};${lng},${lat}?overview=false&alternatives=false`,
+      { signal: controller.signal }
+    );
+    clearTimeout(timer);
+    if (res.ok) {
+      const data = await res.json();
+      const roadMeters = data?.routes?.[0]?.distance;
+      if (typeof roadMeters === "number" && roadMeters > 0) {
+        const label = formatDistance(roadMeters / 1000);
+        roadDistanceCache.set(cacheKey, label);
+        return label;
+      }
+    }
+  } catch {
+    // Fall back to calibrated road multiplier below
+  }
+
+  const fallbackLabel = formatDistance((straightMeters * getRoadMultiplier(straightMeters)) / 1000);
+  roadDistanceCache.set(cacheKey, fallbackLabel);
+  return fallbackLabel;
 }
 
 export function mapFirestoreOffer(docId: string, data: any): Offer {
