@@ -127,14 +127,11 @@ export default function Navbar() {
                 </div>
                 <div className="leading-none">
                   <div className="flex items-baseline">
-                    <span className="text-[22px] font-black tracking-tight text-[#DC0101] font-sans">
+                    <span className="text-[24px] font-black tracking-tight text-[#DC0101] font-sans">
                       ouiya
                     </span>
-                    <span className="text-zinc-900 text-[22px] font-black">.</span>
+                    <span className="text-zinc-900 text-[24px] font-black">.</span>
                   </div>
-                  <span className="text-[9px] uppercase font-extrabold tracking-[0.14em] text-zinc-500 block mt-0.5">
-                    Offers & Deals
-                  </span>
                 </div>
               </Link>
 
