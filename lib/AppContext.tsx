@@ -105,18 +105,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [isLocationMandatory, setIsLocationMandatory] = useState<boolean>(false);
   const [cartConflictOffer, setCartConflictOffer] = useState<Offer | null>(null);
 
-  // Restore saved location & coordinates, then compulsorily request live GPS on website entry
-  useEffect(() => {
+  // Restore saved location & coordinates; location check runs silently when granted or after login modal closes
+  const checkLiveLocation = () => {
     if (typeof window === "undefined") return;
-    const savedLoc = localStorage.getItem("ouiya_user_location");
-    if (savedLoc) setLocationState(savedLoc);
-    const savedCoords = localStorage.getItem("ouiya_user_coords");
-    if (savedCoords) {
-      try {
-        setUserCoords(JSON.parse(savedCoords));
-      } catch (_) {}
-    }
-
     if (!navigator.geolocation) {
       setIsLocationMandatory(true);
       setIsLocationPrompt(true);
@@ -154,8 +145,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           if (status.state === "granted") {
             requestLiveGps();
           } else {
-            // 'prompt' or 'denied': show mandatory modal so Allow triggers a user-gesture request
-            // (or displays instructions to unblock in browser settings if already denied)
             setIsLocationMandatory(true);
             setIsLocationPrompt(true);
             setIsLocationModalOpen(true);
@@ -166,6 +155,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         });
     } else {
       requestLiveGps();
+    }
+  };
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const savedLoc = localStorage.getItem("ouiya_user_location");
+    if (savedLoc) setLocationState(savedLoc);
+    const savedCoords = localStorage.getItem("ouiya_user_coords");
+    if (savedCoords) {
+      try {
+        setUserCoords(JSON.parse(savedCoords));
+      } catch (_) {}
     }
   }, []);
 
@@ -211,10 +212,22 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [isAuthModalOpen, setIsAuthModalOpen] = useState<boolean>(false);
   const [pendingActionOffer, setPendingActionOffer] = useState<Offer | null>(null);
 
+  const hasCheckedEntryFlow = React.useRef(false);
+
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (currentUser: any) => {
       setUser(currentUser);
       setAuthLoading(false);
+
+      if (typeof window !== "undefined" && !hasCheckedEntryFlow.current) {
+        hasCheckedEntryFlow.current = true;
+        if (!currentUser && !sessionStorage.getItem("ouiya_auth_prompted")) {
+          sessionStorage.setItem("ouiya_auth_prompted", "1");
+          setIsAuthModalOpen(true);
+        } else {
+          checkLiveLocation();
+        }
+      }
     });
     return () => unsubscribe();
   }, []);
@@ -223,6 +236,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const closeAuthModal = () => {
     setIsAuthModalOpen(false);
     setPendingActionOffer(null);
+    // After closing login modal on entry, run mandatory live location check if not already verified
+    if (typeof window !== "undefined" && !sessionStorage.getItem("ouiya_loc_checked_after_auth")) {
+      sessionStorage.setItem("ouiya_loc_checked_after_auth", "1");
+      checkLiveLocation();
+    }
   };
 
   const addToCartDirect = (offer: Offer) => {

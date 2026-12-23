@@ -529,112 +529,167 @@ export default function AuthModal() {
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 select-none">
       {/* Backdrop */}
       <div 
-        className="absolute inset-0 bg-black/75 backdrop-blur-md transition-opacity animate-fade-in"
+        className="absolute inset-0 bg-black/65 backdrop-blur-sm transition-opacity animate-fade-in"
         onClick={() => {
           cleanupRecaptcha();
           closeAuthModal();
         }}
       />
 
-      {/* Modal Card */}
-      <div className="relative w-full max-w-md bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-3xl p-6 sm:p-8 shadow-2xl z-10 animate-scale-up overflow-hidden">
+      {/* Zepto-style Split Panel Modal Card */}
+      <div className="relative w-full max-w-md md:max-w-[780px] bg-gradient-to-br from-[#FFF4F2] via-[#FFECEB] to-[#FFE1DE] rounded-[28px] md:rounded-[32px] shadow-2xl z-10 animate-scale-up overflow-hidden flex flex-col md:flex-row">
         
-        {/* Close Button */}
-        <button
-          onClick={() => {
-            cleanupRecaptcha();
-            closeAuthModal();
-          }}
-          className="absolute top-5 right-5 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 p-2 rounded-full hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-all cursor-pointer"
-        >
-          <X className="w-5 h-5" />
-        </button>
+        {/* ── LEFT BRAND SHOWCASE PANEL (Desktop/Tablet) ── */}
+        <div className="hidden md:flex md:w-[44%] flex-col justify-between p-8 relative overflow-hidden">
+          <div className="absolute -bottom-16 -left-16 w-52 h-52 rounded-full bg-[#DC0101]/10 blur-2xl pointer-events-none" />
+          <div className="absolute top-12 -right-12 w-36 h-36 rounded-full bg-amber-300/20 blur-2xl pointer-events-none" />
 
-        {/* Back Button (Only visible on OTP step) */}
-        {step === "otp" && (
-          <button
-            onClick={() => { 
-              setStep("phone"); 
-              setErrorMessage(null); 
-              setIsBillingBlocked(false);
-              cleanupRecaptcha();
-            }}
-            className="absolute top-5 left-5 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 p-2 rounded-full hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-all cursor-pointer flex items-center gap-1 text-xs font-bold"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>Back</span>
-          </button>
-        )}
-
-        {/* ======================================================== */}
-        {/* STEP 1: ENTER MOBILE NUMBER (AuthScreen in Mobile App)    */}
-        {/* ======================================================== */}
-        {step === "phone" && (
-          <div className="pt-2">
-            {/* App Icon matching mobile app */}
-            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#E53935] to-[#B71C1C] flex items-center justify-center text-white shadow-lg shadow-red-500/25 mb-5">
-              <Smartphone className="w-7 h-7" />
-            </div>
-
-            {/* Header Badge */}
-            <div className="inline-flex items-center gap-1.5 bg-red-500/10 border border-red-500/20 text-[#DC0101] dark:text-red-400 px-3 py-1 rounded-full text-[10px] font-black tracking-widest uppercase mb-3">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Step 1 of 2 • Mobile Verification</span>
-            </div>
-
-            {/* Title & Subtitle */}
-            <h3 className="text-2xl sm:text-[26px] font-black text-zinc-900 dark:text-white tracking-tight leading-tight">
-              Welcome to Ouiya!
-            </h3>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400 font-medium mt-1.5 leading-relaxed">
-              Enter your mobile number to get started with exclusive local offers and instant discounts in Pondicherry.
-            </p>
-
-            {/* Error Alert */}
-            {errorMessage && (
-              <div className="mt-4 p-3.5 rounded-2xl bg-red-500/10 border border-red-500/20 text-red-600 dark:text-red-400 text-xs font-bold flex flex-col gap-2 animate-shake">
-                <div className="flex items-start gap-2">
-                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                  <span>{errorMessage}</span>
-                </div>
-
-                {/* If billing is not enabled, show direct 1-click test bypass */}
-                {isBillingBlocked && (
-                  <div className="pt-2 border-t border-red-500/20 mt-1">
-                    <button
-                      type="button"
-                      onClick={handleInstantTestLogin}
-                      disabled={loading}
-                      className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs py-2.5 px-3 rounded-xl shadow-md transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-98"
-                    >
-                      <Zap className="w-3.5 h-3.5 fill-current" />
-                      <span>Instant Test Login (+91 {phoneNumber})</span>
-                    </button>
-                    <p className="text-[10px] text-zinc-400 font-normal mt-1.5 text-center">
-                      Tip: To send real SMS, upgrade Firebase to Blaze plan or add this number under Firebase Console &gt; Authentication &gt; Phone numbers for testing (code: 123456).
-                    </p>
-                  </div>
-                )}
+          <div className="relative z-10 space-y-6">
+            {/* Ouiya White Brand Lockup */}
+            <div className="inline-flex items-center gap-2 bg-white rounded-2xl pl-1.5 pr-3.5 py-1.5 shadow-md shadow-red-900/10">
+              <div className="w-8 h-8 rounded-xl overflow-hidden shrink-0">
+                <img
+                  src="/assets/icons/Logo.png"
+                  alt="Ouiya"
+                  className="w-full h-full object-cover scale-110"
+                />
               </div>
-            )}
+              <span className="text-xl font-black tracking-tight text-[#DC0101] leading-none">
+                ouiya<span className="text-zinc-900">.</span>
+              </span>
+            </div>
 
-            {/* Mobile Number Form */}
-            <form onSubmit={handleSendOtp} className="mt-5 space-y-4">
-              <div>
-                <label className="block text-[10px] font-black uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-2">
-                  Mobile Number
-                </label>
-                
-                {/* Styled +91 Input Container */}
-                <div className="flex items-center bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-1.5 transition-all focus-within:border-[#DC0101] focus-within:ring-2 focus-within:ring-[#DC0101]/20">
-                  {/* Flag & Country Code */}
-                  <div className="flex items-center gap-2 pl-3 pr-2 select-none shrink-0">
-                    <span className="text-xl">🇮🇳</span>
-                    <span className="text-xs sm:text-sm font-black text-zinc-800 dark:text-zinc-100">+91</span>
-                    <div className="w-[1px] h-5 bg-zinc-300 dark:bg-zinc-700 ml-1" />
+            {/* Bold Editorial Headline */}
+            <div className="space-y-2">
+              <h2 className="text-[30px] font-black text-zinc-900 leading-[1.12] tracking-tight">
+                Exclusive local deals in{" "}
+                <span className="text-[#DC0101]">seconds</span>
+              </h2>
+              <p className="text-xs text-zinc-600 font-medium leading-relaxed">
+                Unlock verified discounts, vouchers, and offers across Pondicherry&apos;s top cafes, stays, salons &amp; rentals.
+              </p>
+            </div>
+          </div>
+
+          {/* Crisp Feature Chips */}
+          <div className="relative z-10 space-y-2.5 pt-8">
+            <div className="flex items-center gap-2.5 bg-white/80 backdrop-blur-xs border border-white rounded-2xl px-3.5 py-2.5 shadow-xs">
+              <div className="w-7 h-7 rounded-xl bg-red-50 text-[#DC0101] flex items-center justify-center shrink-0">
+                <Sparkles className="w-4 h-4" />
+              </div>
+              <span className="text-xs font-bold text-zinc-800">Verified Pondicherry offers</span>
+            </div>
+            <div className="flex items-center gap-2.5 bg-white/80 backdrop-blur-xs border border-white rounded-2xl px-3.5 py-2.5 shadow-xs">
+              <div className="w-7 h-7 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                <ShieldCheck className="w-4 h-4" />
+              </div>
+              <span className="text-xs font-bold text-zinc-800">Instant voucher &amp; QR claims</span>
+            </div>
+            <div className="flex items-center gap-2.5 bg-white/80 backdrop-blur-xs border border-white rounded-2xl px-3.5 py-2.5 shadow-xs">
+              <div className="w-7 h-7 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+                <Zap className="w-4 h-4" />
+              </div>
+              <span className="text-xs font-bold text-zinc-800">Real road distance to every store</span>
+            </div>
+          </div>
+        </div>
+
+        {/* ── RIGHT FORM PANEL (Elevated Pure White Card) ── */}
+        <div className="flex-1 bg-white md:m-3 rounded-[28px] md:rounded-[26px] md:shadow-xl md:border md:border-zinc-100 p-6 sm:p-8 relative flex flex-col justify-center">
+          {/* Close Button */}
+          <button
+            onClick={() => {
+              cleanupRecaptcha();
+              closeAuthModal();
+            }}
+            aria-label="Close login modal"
+            className="absolute top-4 right-4 text-zinc-400 hover:text-zinc-700 w-9 h-9 rounded-full bg-zinc-50 hover:bg-zinc-100 border border-zinc-200/80 flex items-center justify-center transition-all cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+
+          {/* Back Button (Only visible on OTP step) */}
+          {step === "otp" && (
+            <button
+              onClick={() => { 
+                setStep("phone"); 
+                setErrorMessage(null); 
+                setIsBillingBlocked(false);
+                cleanupRecaptcha();
+              }}
+              className="absolute top-4 left-4 text-zinc-500 hover:text-zinc-800 px-2.5 py-1.5 rounded-full hover:bg-zinc-100 transition-all cursor-pointer flex items-center gap-1 text-xs font-bold"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Back</span>
+            </button>
+          )}
+
+          {/* ======================================================== */}
+          {/* STEP 1: ENTER MOBILE NUMBER                              */}
+          {/* ======================================================== */}
+          {step === "phone" && (
+            <div className="pt-2 space-y-5">
+              {/* Mobile-only compact brand pill */}
+              <div className="md:hidden inline-flex items-center gap-2 bg-red-50 border border-red-100 rounded-xl pl-1 pr-3 py-1">
+                <div className="w-7 h-7 rounded-lg overflow-hidden shrink-0">
+                  <img
+                    src="/assets/icons/Logo.png"
+                    alt="Ouiya"
+                    className="w-full h-full object-cover scale-110"
+                  />
+                </div>
+                <span className="text-base font-black tracking-tight text-[#DC0101]">
+                  ouiya<span className="text-zinc-900">.</span>
+                </span>
+              </div>
+
+              {/* Clean Heading */}
+              <div className="text-center md:text-left pr-8 md:pr-6">
+                <h3 className="text-2xl font-black text-zinc-900 tracking-tight leading-snug">
+                  Pondicherry deals in{" "}
+                  <span className="text-[#DC0101]">seconds</span>
+                </h3>
+                <p className="text-xs text-zinc-500 font-medium mt-1">
+                  Enter your mobile number to continue
+                </p>
+              </div>
+
+              {/* Error Alert */}
+              {errorMessage && (
+                <div className="p-3.5 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-xs font-bold flex flex-col gap-2">
+                  <div className="flex items-start gap-2">
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[#DC0101]" />
+                    <span>{errorMessage}</span>
                   </div>
 
-                  {/* 10 Digit Phone Field */}
+                  {/* If billing is not enabled, show direct 1-click test bypass */}
+                  {isBillingBlocked && (
+                    <div className="pt-2 border-t border-red-200/80 mt-1">
+                      <button
+                        type="button"
+                        onClick={handleInstantTestLogin}
+                        disabled={loading}
+                        className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs py-2.5 px-3 rounded-xl shadow-sm transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-98"
+                      >
+                        <Zap className="w-3.5 h-3.5 fill-current" />
+                        <span>Instant Test Login (+91 {phoneNumber})</span>
+                      </button>
+                      <p className="text-[10px] text-zinc-500 font-normal mt-1.5 text-center">
+                        Tip: To send real SMS, upgrade Firebase to Blaze plan or add this number under Firebase Console &gt; Authentication &gt; Phone numbers for testing (code: 123456).
+                      </p>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Mobile Number Form */}
+              <form onSubmit={handleSendOtp} className="space-y-3.5">
+                <div className="flex items-center bg-white border border-zinc-300 rounded-xl px-3 py-1 transition-all focus-within:border-[#DC0101] focus-within:ring-2 focus-within:ring-[#DC0101]/15">
+                  <div className="flex items-center gap-1.5 pr-2.5 border-r border-zinc-200 select-none shrink-0">
+                    <span className="text-lg">🇮🇳</span>
+                    <span className="text-sm font-black text-zinc-800">+91</span>
+                  </div>
+
                   <input
                     type="tel"
                     inputMode="numeric"
@@ -642,58 +697,76 @@ export default function AuthModal() {
                     maxLength={10}
                     value={phoneNumber}
                     onChange={(e) => handlePhoneChange(e.target.value)}
-                    placeholder="Enter 10-digit number"
+                    placeholder="Enter Phone Number"
                     autoFocus
                     required
-                    className="w-full bg-transparent px-3 py-2.5 text-sm sm:text-base font-bold text-zinc-900 dark:text-white placeholder:text-zinc-400 placeholder:font-normal focus:outline-none tracking-wide"
+                    className="w-full min-w-0 bg-transparent px-3 py-2.5 text-sm font-bold text-zinc-900 placeholder:text-zinc-400 placeholder:font-medium focus:outline-none tracking-wide"
                   />
                 </div>
-              </div>
 
-              {/* reCAPTCHA Container inside modal */}
-              <div
-                ref={recaptchaContainerRef}
-                className={recaptchaSize === "normal" ? "flex justify-center pt-1" : "h-0 overflow-hidden"}
-              />
+                {/* reCAPTCHA Container inside modal */}
+                <div
+                  ref={recaptchaContainerRef}
+                  className={recaptchaSize === "normal" ? "flex justify-center pt-1" : "h-0 overflow-hidden"}
+                />
 
-              {/* Send OTP Button */}
-              <button
-                type="submit"
-                disabled={loading || phoneNumber.length !== 10}
-                className="w-full bg-gradient-to-r from-[#DC0101] via-[#E53935] to-[#B71C1C] hover:opacity-95 text-white font-black text-sm py-3.5 rounded-2xl shadow-lg shadow-red-500/25 transition-all cursor-pointer active:scale-98 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {loading ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin text-white" />
-                    <span>Sending OTP...</span>
-                  </>
-                ) : (
-                  <span>Send OTP</span>
-                )}
-              </button>
-
-              {/* Continue as Guest */}
-              <div className="text-center pt-2">
+                {/* Continue / Send OTP Button */}
                 <button
-                  type="button"
-                  onClick={() => {
-                    cleanupRecaptcha();
-                    closeAuthModal();
-                  }}
-                  className="text-xs font-bold text-[#DC0101] dark:text-red-400 hover:underline cursor-pointer inline-flex items-center gap-1.5 py-1 px-3 rounded-full hover:bg-red-500/10 transition-colors"
+                  type="submit"
+                  disabled={loading || phoneNumber.length !== 10}
+                  className="w-full bg-[#DC0101] hover:bg-[#B91C1C] text-white font-black text-sm py-3 rounded-xl shadow-md shadow-red-600/20 transition-all cursor-pointer active:scale-[0.99] flex items-center justify-center gap-2 disabled:bg-zinc-200 disabled:text-zinc-400 disabled:shadow-none disabled:cursor-not-allowed"
                 >
-                  <User className="w-3.5 h-3.5" />
-                  <span>Continue as Guest</span>
+                  {loading ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin text-white" />
+                      <span>Sending OTP...</span>
+                    </>
+                  ) : (
+                    <span>Continue</span>
+                  )}
                 </button>
-              </div>
 
-              {/* Bottom Security Note */}
-              <p className="text-[11px] text-zinc-400 dark:text-zinc-500 text-center font-medium pt-2 border-t border-zinc-100 dark:border-zinc-800">
-                Secure SMS verification powered by Firebase Authentication.
-              </p>
-            </form>
-          </div>
-        )}
+                {/* Continue as Guest */}
+                <div className="text-center">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      cleanupRecaptcha();
+                      closeAuthModal();
+                    }}
+                    className="text-xs font-bold text-zinc-500 hover:text-[#DC0101] hover:underline cursor-pointer inline-flex items-center gap-1 py-1 px-2 transition-colors"
+                  >
+                    <User className="w-3.5 h-3.5" />
+                    <span>Continue as Guest</span>
+                  </button>
+                </div>
+
+                {/* Legal Line */}
+                <p className="text-[11px] text-zinc-400 text-center font-medium leading-relaxed">
+                  By continuing, you agree to our{" "}
+                  <span className="text-[#DC0101] font-semibold">Terms of Use</span> &amp;{" "}
+                  <span className="text-[#DC0101] font-semibold">Privacy Policy</span>
+                </p>
+
+                {/* Subtle App Promo Footer Card */}
+                <div className="bg-zinc-50 border border-zinc-200/80 rounded-2xl p-3 text-center space-y-2 mt-2">
+                  <p className="text-[11px] font-semibold text-zinc-500">
+                    Discover deals faster on the Ouiya app
+                  </p>
+                  <div className="flex items-center justify-center gap-2">
+                    <span className="inline-flex items-center gap-1.5 bg-zinc-900 text-white text-[10px] font-bold px-3 py-1.5 rounded-lg">
+                      <Smartphone className="w-3 h-3" />
+                      <span>Google Play</span>
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 bg-zinc-900 text-white text-[10px] font-bold px-3 py-1.5 rounded-lg">
+                      <Sparkles className="w-3 h-3" />
+                      <span>App Store</span>
+                    </span>
+                  </div>
+                </div>
+              </form>
+            </div>
+          )}
 
         {/* ======================================================== */}
         {/* STEP 2: VERIFY 6-DIGIT OTP (PhoneOtpScreen in Mobile)     */}
@@ -886,6 +959,7 @@ export default function AuthModal() {
           </div>
         )}
 
+        </div>
       </div>
     </div>
   );
