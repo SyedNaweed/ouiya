@@ -879,7 +879,82 @@ export default function AppHome() {
             </section>
           )}
 
-          {/* ── 7. INVITE & EARN + TOP LOCAL CATEGORIES ROW (Matches Mobile App #7 _InviteAndTopBrandsRow) ── */}
+          {/* ── 7. TOP BRANDS SECTION (Between Trending Vouchers and Highest Offers) ── */}
+          {isAll && (
+            <BrandsSection />
+          )}
+
+          {/* ── 8. HIGHEST OFFERS SECTION (Sorted by Highest Discount %) ── */}
+          {isAll && highestOffers.length > 0 && (
+            <section className="space-y-4 pt-2">
+              <div className="flex justify-between items-center border-b border-zinc-200/80 pb-2.5">
+                <div>
+                  <h2 className="text-lg sm:text-xl font-black text-zinc-900 flex items-center gap-2 tracking-tight">
+                    <Flame className="w-5 h-5 text-[#DC0101]" />
+                    <span>Highest Offers</span>
+                  </h2>
+                  <p className="text-xs text-zinc-500 font-medium">
+                    Biggest percentage discounts available right now in Pondicherry
+                  </p>
+                </div>
+                <button
+                  onClick={() => setTab("categories")}
+                  className="text-xs font-black text-[#DC0101] hover:underline flex items-center gap-1 cursor-pointer shrink-0"
+                >
+                  <span>See All</span>
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="flex overflow-x-auto no-scrollbar snap-x snap-mandatory gap-3 pb-2 -mx-3 px-3 sm:mx-0 sm:px-0 sm:pb-0 sm:overflow-visible sm:grid sm:grid-cols-2 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+                {highestOffers.map((offer) => (
+                  <div key={offer.id} className="w-[68vw] max-w-[260px] sm:w-auto sm:max-w-none shrink-0 snap-start h-auto">
+                    <OfferCard
+                      offer={offer}
+                      onViewOffer={(o) => openOfferDetails(o)}
+                    />
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {/* ── 9. BEST PRICE OFFERS SECTION (Sorted by Lowest Deal Price) ── */}
+          {isAll && bestPriceOffers.length > 0 && (
+            <section className="space-y-4 pt-2">
+              <div className="flex justify-between items-center border-b border-zinc-200/80 pb-2.5">
+                <div>
+                  <h2 className="text-lg sm:text-xl font-black text-zinc-900 flex items-center gap-2 tracking-tight">
+                    <Tag className="w-5 h-5 text-emerald-600" />
+                    <span>Best Price Offers</span>
+                  </h2>
+                  <p className="text-xs text-zinc-500 font-medium">
+                    Top budget-friendly deals starting at the lowest prices
+                  </p>
+                </div>
+                <button
+                  onClick={() => setTab("categories")}
+                  className="text-xs font-black text-[#DC0101] hover:underline flex items-center gap-1 cursor-pointer shrink-0"
+                >
+                  <span>See All</span>
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="flex overflow-x-auto no-scrollbar snap-x snap-mandatory gap-3 pb-2 -mx-3 px-3 sm:mx-0 sm:px-0 sm:pb-0 sm:overflow-visible sm:grid sm:grid-cols-2 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+                {bestPriceOffers.map((offer) => (
+                  <div key={offer.id} className="w-[68vw] max-w-[260px] sm:w-auto sm:max-w-none shrink-0 snap-start h-auto">
+                    <OfferCard
+                      offer={offer}
+                      onViewOffer={(o) => openOfferDetails(o)}
+                    />
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {/* ── 10. INVITE & EARN + TOP LOCAL CATEGORIES ROW ── */}
           {isAll && (
             <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 pt-2">
               
@@ -954,81 +1029,6 @@ export default function AppHome() {
               </div>
 
             </section>
-          )}
-
-          {/* ── 8. HIGHEST OFFERS SECTION (Sorted by Highest Discount %) ── */}
-          {isAll && highestOffers.length > 0 && (
-            <section className="space-y-4 pt-2">
-              <div className="flex justify-between items-center border-b border-zinc-200/80 pb-2.5">
-                <div>
-                  <h2 className="text-lg sm:text-xl font-black text-zinc-900 flex items-center gap-2 tracking-tight">
-                    <Flame className="w-5 h-5 text-[#DC0101]" />
-                    <span>Highest Offers</span>
-                  </h2>
-                  <p className="text-xs text-zinc-500 font-medium">
-                    Biggest percentage discounts available right now in Pondicherry
-                  </p>
-                </div>
-                <button
-                  onClick={() => setTab("categories")}
-                  className="text-xs font-black text-[#DC0101] hover:underline flex items-center gap-1 cursor-pointer shrink-0"
-                >
-                  <span>See All</span>
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-              </div>
-
-              <div className="flex overflow-x-auto no-scrollbar snap-x snap-mandatory gap-3 pb-2 -mx-3 px-3 sm:mx-0 sm:px-0 sm:pb-0 sm:overflow-visible sm:grid sm:grid-cols-2 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-                {highestOffers.map((offer) => (
-                  <div key={offer.id} className="w-[68vw] max-w-[260px] sm:w-auto sm:max-w-none shrink-0 snap-start h-auto">
-                    <OfferCard
-                      offer={offer}
-                      onViewOffer={(o) => openOfferDetails(o)}
-                    />
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
-
-          {/* ── 9. BEST PRICE OFFERS SECTION (Sorted by Lowest Deal Price) ── */}
-          {isAll && bestPriceOffers.length > 0 && (
-            <section className="space-y-4 pt-2">
-              <div className="flex justify-between items-center border-b border-zinc-200/80 pb-2.5">
-                <div>
-                  <h2 className="text-lg sm:text-xl font-black text-zinc-900 flex items-center gap-2 tracking-tight">
-                    <Tag className="w-5 h-5 text-emerald-600" />
-                    <span>Best Price Offers</span>
-                  </h2>
-                  <p className="text-xs text-zinc-500 font-medium">
-                    Top budget-friendly deals starting at the lowest prices
-                  </p>
-                </div>
-                <button
-                  onClick={() => setTab("categories")}
-                  className="text-xs font-black text-[#DC0101] hover:underline flex items-center gap-1 cursor-pointer shrink-0"
-                >
-                  <span>See All</span>
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-              </div>
-
-              <div className="flex overflow-x-auto no-scrollbar snap-x snap-mandatory gap-3 pb-2 -mx-3 px-3 sm:mx-0 sm:px-0 sm:pb-0 sm:overflow-visible sm:grid sm:grid-cols-2 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-                {bestPriceOffers.map((offer) => (
-                  <div key={offer.id} className="w-[68vw] max-w-[260px] sm:w-auto sm:max-w-none shrink-0 snap-start h-auto">
-                    <OfferCard
-                      offer={offer}
-                      onViewOffer={(o) => openOfferDetails(o)}
-                    />
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
-
-          {/* ── 10. DEDICATED TOP BRANDS SECTION ── */}
-          {isAll && (
-            <BrandsSection />
           )}
 
           {/* ── 9. SECTION 6: DISCOVER PONDICHERRY HIGHLIGHTS ── */}
