@@ -154,36 +154,41 @@ export default function Navbar() {
               </button>
             </div>
 
-            {/* Center: Flipkart-style Search Bar */}
-            <div className="flex-1 min-w-[120px] max-w-xl mx-0.5 xl:mx-2">
+            {/* Center: Clean Modern Search Bar */}
+            <div className="flex-1 min-w-[160px] max-w-xl mx-1 xl:mx-3">
               <form onSubmit={handleSearchSubmit} className="relative">
-                <div className="flex items-center bg-white dark:bg-[#1e1e1e] rounded-full shadow-md border border-white/20 overflow-hidden px-3.5 py-1.5 lg:py-2 transition-all focus-within:ring-2 focus-within:ring-white">
-                  <Search className="w-4 h-4 text-zinc-400 shrink-0 mr-2" />
+                <div className="flex items-center h-10 bg-white rounded-xl shadow-sm ring-1 ring-black/5 px-3 gap-2 transition-all focus-within:ring-2 focus-within:ring-amber-300/90 focus-within:shadow-md">
+                  <Search className="w-4 h-4 text-zinc-400 shrink-0" />
                   <input
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search for offers, stores & products..."
-                    className="w-full bg-transparent text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 text-xs sm:text-sm font-medium focus:outline-none"
+                    placeholder="Search deals, stores..."
+                    className="flex-1 min-w-0 bg-transparent text-zinc-900 placeholder:text-zinc-400 text-[13px] font-medium focus:outline-none text-ellipsis"
                   />
                   {searchQuery && (
                     <button
                       type="button"
                       onClick={() => setSearchQuery("")}
-                      className="text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 mr-2 cursor-pointer"
+                      className="text-zinc-400 hover:text-zinc-700 p-0.5 shrink-0 cursor-pointer"
+                      aria-label="Clear search"
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
                   )}
+                  <div className="h-5 w-px bg-zinc-200 shrink-0" />
                   <button
                     type="button"
                     onClick={handleVoiceSearch}
-                    className={`p-1.5 rounded-full transition-colors cursor-pointer shrink-0 ${
-                      voiceActive ? "bg-red-500 text-white animate-pulse" : "bg-red-50 text-[#DC0101] hover:bg-red-100"
+                    className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
+                      voiceActive
+                        ? "bg-[#DC0101] text-white animate-pulse"
+                        : "text-[#DC0101] hover:bg-red-50"
                     }`}
                     title="Voice Search"
+                    aria-label="Voice Search"
                   >
-                    <Mic className="w-3.5 h-3.5" />
+                    <Mic className="w-4 h-4" />
                   </button>
                 </div>
               </form>
@@ -430,30 +435,44 @@ export default function Navbar() {
               </div>
             )}
 
-            {/* Mobile Row 2: Search Bar Pill (Matching Mobile App Rounded Search Pill) */}
+            {/* Mobile & Tablet Row 2: Clean Modern Search Bar */}
             <form onSubmit={handleSearchSubmit} className="relative">
-              <div className="flex items-center bg-white dark:bg-[#1e1e1e] rounded-full shadow-md px-3.5 py-1.5 border border-white/20 dark:border-zinc-800">
-                <Search className="w-3.5 h-3.5 text-zinc-400 shrink-0 mr-2" />
+              <div className="flex items-center h-10 bg-white rounded-xl shadow-sm ring-1 ring-black/5 px-3 gap-2 focus-within:ring-2 focus-within:ring-amber-300/90">
+                <Search className="w-4 h-4 text-zinc-400 shrink-0" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder={
                     selectedCategory && selectedCategory !== "All"
-                      ? `Search offers in ${selectedCategory}...`
-                      : "Search offers, stores & products..."
+                      ? `Search in ${selectedCategory}...`
+                      : "Search deals, stores..."
                   }
-                  className="w-full bg-transparent text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 text-xs font-medium focus:outline-none"
+                  className="flex-1 min-w-0 bg-transparent text-zinc-900 placeholder:text-zinc-400 text-[13px] font-medium focus:outline-none text-ellipsis"
                 />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery("")}
+                    className="text-zinc-400 hover:text-zinc-700 p-0.5 shrink-0 cursor-pointer"
+                    aria-label="Clear search"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+                <div className="h-5 w-px bg-zinc-200 shrink-0" />
                 <button
                   type="button"
                   onClick={handleVoiceSearch}
-                  className={`p-1 rounded-full shrink-0 ml-1 transition-colors ${
-                    voiceActive ? "bg-red-500 text-white animate-pulse" : "bg-red-50 dark:bg-zinc-800 text-[#DC0101]"
+                  className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
+                    voiceActive
+                      ? "bg-[#DC0101] text-white animate-pulse"
+                      : "text-[#DC0101] hover:bg-red-50"
                   }`}
                   title="Voice Search"
+                  aria-label="Voice Search"
                 >
-                  <Mic className="w-3.5 h-3.5" />
+                  <Mic className="w-4 h-4" />
                 </button>
               </div>
             </form>
