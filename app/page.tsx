@@ -331,26 +331,26 @@ export default function AppHome() {
         
         {/* ── 1. FLIPKART-STYLE CATEGORIES STRIP (Just like the Mobile App) ── */}
         <div id="categories" className="scroll-mt-24" />
-        <section id="categories-section" className="bg-white/95 dark:bg-[#1E1E1E]/95 backdrop-blur-md border-b border-zinc-200/80 dark:border-[#27272A] py-3 sm:py-4 px-2 sm:px-6 shadow-xs sticky top-16 md:top-20 z-30 transition-all">
+        <section id="categories-section" className="bg-white/95 backdrop-blur-md border-b border-zinc-200/80 py-3 sm:py-4 px-2 sm:px-6 shadow-xs sticky top-16 md:top-20 z-30 transition-all">
           <div className="max-w-[1600px] mx-auto">
-            <div className="flex items-center gap-2 sm:gap-4 overflow-x-auto no-scrollbar scroll-smooth px-1">
+            <div className="flex items-start gap-2.5 sm:gap-5 overflow-x-auto no-scrollbar scroll-smooth px-1 pt-1">
               
               {/* "All / For You" Item */}
               <button
                 onClick={() => handleCategoryClick("All")}
-                className="flex flex-col items-center gap-1.5 group cursor-pointer focus:outline-none shrink-0 w-[68px] sm:w-[84px]"
+                className="flex flex-col items-center gap-1.5 group cursor-pointer focus:outline-none shrink-0 w-[74px] sm:w-[92px]"
               >
-                <div className={`w-13 h-13 sm:w-15 sm:h-15 rounded-2xl flex items-center justify-center transition-all duration-300 ${
+                <div className={`w-14 h-14 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center transition-all duration-300 ${
                   isAll
-                    ? "bg-gradient-to-br from-[#FA0303] to-[#970202] text-white shadow-lg shadow-red-500/25 scale-105 ring-2 ring-[#DC0101] ring-offset-2 dark:ring-offset-[#1E1E1E]"
-                    : "bg-zinc-100 dark:bg-[#27272A] border border-zinc-200 dark:border-[#3F3F46] text-zinc-700 dark:text-zinc-300 group-hover:bg-red-50 dark:group-hover:bg-red-950/20 group-hover:text-[#DC0101] group-hover:scale-102"
+                    ? "bg-gradient-to-br from-[#FA0303] to-[#970202] text-white shadow-lg shadow-red-500/25 ring-2 ring-[#DC0101] ring-offset-2"
+                    : "bg-zinc-50 border border-zinc-200/90 text-zinc-700 group-hover:bg-red-50 group-hover:text-[#DC0101] group-hover:border-red-200"
                 }`}>
-                  <Sparkles className="w-5 h-5 sm:w-6 sm:h-6" />
+                  <Sparkles className="w-6 h-6" />
                 </div>
-                <span className={`text-[11px] sm:text-xs text-center leading-tight transition-colors ${
+                <span className={`text-[11px] sm:text-xs text-center leading-snug min-h-[2.4em] transition-colors ${
                   isAll
-                    ? "font-extrabold text-[#DC0101] dark:text-[#FA0303]"
-                    : "font-semibold text-zinc-700 dark:text-zinc-300 group-hover:text-[#DC0101]"
+                    ? "font-extrabold text-[#DC0101]"
+                    : "font-semibold text-zinc-700 group-hover:text-[#DC0101]"
                 }`}>
                   All Deals
                 </span>
@@ -365,27 +365,27 @@ export default function AppHome() {
                   <button
                     key={cat.id}
                     onClick={() => handleCategoryClick(cat.name)}
-                    className="flex flex-col items-center gap-1.5 group cursor-pointer focus:outline-none shrink-0 w-[68px] sm:w-[84px]"
+                    className="flex flex-col items-center gap-1.5 group cursor-pointer focus:outline-none shrink-0 w-[74px] sm:w-[92px]"
                   >
-                    <div className={`w-13 h-13 sm:w-15 sm:h-15 rounded-2xl flex items-center justify-center p-2.5 transition-all duration-300 ${
+                    <div className={`w-14 h-14 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center p-1.5 overflow-hidden transition-all duration-300 ${
                       isSelected
-                        ? "bg-gradient-to-br from-[#FA0303] to-[#970202] text-white shadow-lg shadow-red-500/25 scale-105 ring-2 ring-[#DC0101] ring-offset-2 dark:ring-offset-[#1E1E1E]"
-                        : "bg-zinc-100 dark:bg-[#27272A] border border-zinc-200 dark:border-[#3F3F46] group-hover:bg-red-50 dark:group-hover:bg-red-950/20 group-hover:scale-102 group-hover:shadow-xs"
+                        ? "bg-gradient-to-br from-[#FA0303] to-[#970202] text-white shadow-lg shadow-red-500/25 ring-2 ring-[#DC0101] ring-offset-2"
+                        : "bg-zinc-50 border border-zinc-200/90 group-hover:bg-red-50 group-hover:border-red-200 group-hover:shadow-xs"
                     }`}>
                       {iconPath ? (
                         <img 
                           src={iconPath} 
                           alt={cat.name} 
-                          className="w-full h-full object-contain filter drop-shadow-xs" 
+                          className="w-full h-full object-contain rounded-xl" 
                         />
                       ) : (
-                        <Tag className={`w-5 h-5 ${isSelected ? "text-white" : "text-zinc-600 dark:text-zinc-300"}`} />
+                        <Tag className={`w-6 h-6 ${isSelected ? "text-white" : "text-zinc-600"}`} />
                       )}
                     </div>
-                    <span className={`text-[10px] sm:text-[11px] text-center leading-tight line-clamp-2 w-full px-0.5 transition-colors ${
+                    <span className={`text-[11px] sm:text-xs text-center leading-snug line-clamp-2 min-h-[2.4em] w-full px-0.5 transition-colors ${
                       isSelected
-                        ? "font-extrabold text-[#DC0101] dark:text-[#FA0303]"
-                        : "font-semibold text-zinc-700 dark:text-zinc-300 group-hover:text-[#DC0101]"
+                        ? "font-extrabold text-[#DC0101]"
+                        : "font-semibold text-zinc-700 group-hover:text-[#DC0101]"
                     }`}>
                       {cat.name}
                     </span>
