@@ -80,6 +80,7 @@ interface LocationModalProps {
   onClose: () => void;
   selectedLocation: string;
   isPromptMode?: boolean;
+  isMandatory?: boolean;
   onSelectLocation: (loc: string, coords?: { lat: number; lng: number }) => void;
 }
 
@@ -88,24 +89,27 @@ export default function LocationModal({
   onClose,
   selectedLocation,
   isPromptMode = false,
+  isMandatory = false,
   onSelectLocation,
 }: LocationModalProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [isLocating, setIsLocating] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [isSuccess, setIsSuccess] = useState(false);
-  const [showManualList, setShowManualList] = useState(!isPromptMode);
+  const [gpsFailed, setGpsFailed] = useState(false);
+  const [showManualList, setShowManualList] = useState(!isPromptMode && !isMandatory);
 
   // Sync mode whenever modal is opened
   useEffect(() => {
     if (isOpen) {
-      setShowManualList(!isPromptMode);
+      setShowManualList(!isPromptMode && !isMandatory);
       setStatusMessage(null);
       setIsSuccess(false);
       setIsLocating(false);
+      setGpsFailed(false);
       setSearchQuery("");
     }
-  }, [isOpen, isPromptMode]);
+  }, [isOpen, isPromptMode, isMandatory]);
 
   if (!isOpen) return null;
 
@@ -146,15 +150,18 @@ export default function LocationModal({
         console.warn("GPS Location error:", error);
         setIsLocating(false);
         setIsSuccess(false);
+        setGpsFailed(true);
 
         if (error.code === error.PERMISSION_DENIED) {
-          setStatusMessage("Location permission denied. Please choose your area below.");
+          setStatusMessage("Location permission denied. Enable location in browser settings or choose your area below.");
         } else if (error.code === error.TIMEOUT) {
-          setStatusMessage("Location request timed out. Please choose an area from the list.");
+          setStatusMessage("Location request timed out. Try again or choose an area from the list.");
         } else {
-          setStatusMessage("Unable to retrieve GPS position. Please pick your area below.");
+          setStatusMessage("Unable to retrieve GPS position. Try again or pick your area below.");
         }
-        setShowManualList(true);
+        if (!isMandatory) {
+          setShowManualList(true);
+        }
       },
       {
         enableHighAccuracy: true,
@@ -173,13 +180,15 @@ export default function LocationModal({
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-fade-in select-none">
       <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-3xl shadow-2xl max-w-md w-full overflow-hidden flex flex-col max-h-[92vh] animate-scale-up relative">
         
-        {/* Close Button */}
-        <button
-          onClick={onClose}
-          className="absolute top-4 right-4 z-10 p-2 rounded-full text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
-        >
-          <X className="w-5 h-5" />
-        </button>
+        {/* Close Button (hidden when live location is mandatory) */}
+        {!isMandatory && (
+          <button
+            onClick={onClose}
+            className="absolute top-4 right-4 z-10 p-2 rounded-full text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        )}
 
         {/* ======================================================== */}
         {/* POST-LOGIN PERMISSION PROMPT VIEW                        */}
@@ -204,10 +213,12 @@ export default function LocationModal({
 
             {/* Title & Description */}
             <h3 className="text-2xl font-black text-zinc-900 dark:text-white tracking-tight leading-tight">
-              Enable Location Access
+              {isMandatory ? "Live Location Required" : "Enable Location Access"}
             </h3>
             <p className="text-xs text-zinc-500 dark:text-zinc-400 font-medium mt-2 leading-relaxed max-w-xs">
-              Ouiya needs your location to show verified discounts, French cafes, boutique stays, and stores closest to you in Pondicherry.
+              {isMandatory
+                ? "Please allow live location access so Ouiya can show accurate distances to stores, cafes, and offers near you."
+                : "Ouiya needs your location to show verified discounts, French cafes, boutique stays, and stores closest to you in Pondicherry."}
             </p>
 
             {/* Status / Feedback Banner */}
@@ -248,28 +259,32 @@ export default function LocationModal({
                 )}
               </button>
 
-              {/* Manual Selection Trigger */}
-              <button
-                type="button"
-                onClick={() => setShowManualList(true)}
-                disabled={isLocating}
-                className="w-full py-3 px-4 rounded-2xl bg-zinc-100 dark:bg-zinc-800/80 hover:bg-zinc-200 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300 font-bold text-xs transition-colors cursor-pointer flex items-center justify-center gap-1.5"
-              >
-                <span>Select Pondicherry Area Manually</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
+              {/* Manual Selection Trigger (shown immediately when optional, or after GPS error when mandatory) */}
+              {(!isMandatory || gpsFailed) && (
+                <button
+                  type="button"
+                  onClick={() => setShowManualList(true)}
+                  disabled={isLocating}
+                  className="w-full py-3 px-4 rounded-2xl bg-zinc-100 dark:bg-zinc-800/80 hover:bg-zinc-200 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300 font-bold text-xs transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+                >
+                  <span>Select Pondicherry Area Manually</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
 
-            {/* Skip Option */}
-            <button
-              onClick={() => {
-                onSelectLocation("White Town / Heritage Town", { lat: 11.9341, lng: 79.8359 });
-                onClose();
-              }}
-              className="mt-4 text-[11px] font-bold text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-300 hover:underline cursor-pointer"
-            >
-              Skip for now • Use White Town, Pondicherry
-            </button>
+            {/* Skip Option (hidden when mandatory) */}
+            {!isMandatory && (
+              <button
+                onClick={() => {
+                  onSelectLocation("White Town / Heritage Town", { lat: 11.9341, lng: 79.8359 });
+                  onClose();
+                }}
+                className="mt-4 text-[11px] font-bold text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-300 hover:underline cursor-pointer"
+              >
+                Skip for now • Use White Town, Pondicherry
+              </button>
+            )}
           </div>
         ) : (
           /* ======================================================== */

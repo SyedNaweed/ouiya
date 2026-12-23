@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { Star, MapPin, Heart, Plus, Check, Store } from "lucide-react";
-import { Offer } from "../lib/db";
+import { Offer, getStoreDistanceLabel } from "../lib/db";
 import { useApp } from "../lib/AppContext";
 
 interface OfferCardProps {
@@ -13,7 +13,7 @@ interface OfferCardProps {
 const DEFAULT_OFFER_IMG = "https://images.unsplash.com/photo-1513104890138-7c749659a591?w=500&auto=format&fit=crop&q=80";
 
 export default function OfferCard({ offer, onViewOffer }: OfferCardProps) {
-  const { likedOffers, toggleOfferLike, addToCart } = useApp();
+  const { likedOffers, toggleOfferLike, addToCart, userCoords } = useApp();
   const [imgSrc, setImgSrc] = useState(offer.businessLogo || DEFAULT_OFFER_IMG);
   const [justAdded, setJustAdded] = useState(false);
   
@@ -31,6 +31,9 @@ export default function OfferCard({ offer, onViewOffer }: OfferCardProps) {
     setJustAdded(true);
     setTimeout(() => setJustAdded(false), 1500);
   };
+
+  // Compute live distance from user's GPS coords when store/offer coords exist
+  const distanceLabel = getStoreDistanceLabel(userCoords, offer.lat, offer.lng);
 
   // Extract clean short location (e.g. "42, Heritage Town" or "Heritage Town")
   const shortLocation = (offer.location || "Heritage Town").split(",")[0].trim();
@@ -158,9 +161,9 @@ export default function OfferCard({ offer, onViewOffer }: OfferCardProps) {
               <span className="text-amber-600/70 dark:text-amber-400/70 font-medium">({reviewNum})</span>
             </div>
 
-            <div className="flex items-center gap-0.5 text-zinc-400 dark:text-zinc-500 truncate max-w-[100px] sm:max-w-[120px]">
+            <div className="flex items-center gap-0.5 text-zinc-500 truncate max-w-[115px] sm:max-w-[135px] font-semibold">
               <MapPin className="w-2.5 h-2.5 text-[#DC0101] shrink-0" />
-              <span className="truncate">{shortLocation}</span>
+              <span className="truncate">{distanceLabel || shortLocation}</span>
             </div>
           </div>
         </div>

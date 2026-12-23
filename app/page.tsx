@@ -132,6 +132,7 @@ export default function AppHome() {
     location,
     isLocationModalOpen,
     isLocationPrompt,
+    isLocationMandatory,
     closeLocationModal,
     setLocation
   } = useApp();
@@ -1038,6 +1039,7 @@ export default function AppHome() {
         onClose={closeLocationModal}
         selectedLocation={location}
         isPromptMode={isLocationPrompt}
+        isMandatory={isLocationMandatory}
         onSelectLocation={(loc, coords) => {
           setLocation(loc, coords);
         }}

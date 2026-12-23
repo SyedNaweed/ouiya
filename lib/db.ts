@@ -34,6 +34,8 @@ export interface Offer {
   applicableOn?: string;
   termsAndConditions?: string[];
   shopId: string; // Links to the Business
+  lat?: number;
+  lng?: number;
 }
 
 export interface SubCategoryItem {
@@ -64,6 +66,8 @@ export interface Business {
   phone: string;
   gallery: string[];
   about: string;
+  lat?: number;
+  lng?: number;
   category?: string;
   description?: string;
   hasVoucher?: boolean;
@@ -1268,6 +1272,51 @@ export interface FirestoreCoupon {
   redeemedAt?: any;
 }
 
+const extractCoord = (val: any): number | undefined => {
+  if (typeof val === "number" && Number.isFinite(val)) return val;
+  if (typeof val === "string" && val.trim() !== "") {
+    const parsed = Number(val);
+    if (Number.isFinite(parsed)) return parsed;
+  }
+  return undefined;
+};
+
+export function calculateDistanceKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return 6371 * c;
+}
+
+export function formatDistance(km: number): string {
+  if (!Number.isFinite(km) || km < 0) return "";
+  if (km < 1) return `${Math.max(50, Math.round(km * 1000))} m`;
+  return km < 10 ? `${km.toFixed(1)} km` : `${Math.round(km)} km`;
+}
+
+export function getStoreDistanceLabel(
+  userCoords: { lat: number; lng: number } | null | undefined,
+  lat?: number,
+  lng?: number
+): string | null {
+  if (
+    !userCoords ||
+    typeof userCoords.lat !== "number" ||
+    typeof userCoords.lng !== "number" ||
+    typeof lat !== "number" ||
+    typeof lng !== "number" ||
+    !Number.isFinite(lat) ||
+    !Number.isFinite(lng)
+  ) {
+    return null;
+  }
+  return formatDistance(calculateDistanceKm(userCoords.lat, userCoords.lng, lat, lng));
+}
+
 export function mapFirestoreOffer(docId: string, data: any): Offer {
   let discountStr = data.discount || "";
   if (!discountStr) {
@@ -1328,7 +1377,9 @@ export function mapFirestoreOffer(docId: string, data: any): Offer {
     ouiyaPrice: ouiyaPriceVal,
     shopId: data.shopId || `biz-${docId}`,
     aboutOffer: data.description || "",
-    termsAndConditions: Array.isArray(data.termsAndConditions) ? data.termsAndConditions : ["Terms apply."]
+    termsAndConditions: Array.isArray(data.termsAndConditions) ? data.termsAndConditions : ["Terms apply."],
+    lat: extractCoord(data.shopLat ?? data.lat ?? data.latitude ?? data.location?.latitude),
+    lng: extractCoord(data.shopLng ?? data.lng ?? data.longitude ?? data.location?.longitude),
   };
 }
 
@@ -1349,7 +1400,9 @@ export function mapFirestoreBusiness(docId: string, data: any): Business {
     category: data.category || "",
     description: data.businessDescription || data.description || data.about || "",
     hasVoucher: Boolean(data.hasVoucher),
-    comments: Array.isArray(data.comments) ? data.comments : []
+    comments: Array.isArray(data.comments) ? data.comments : [],
+    lat: extractCoord(data.lat ?? data.latitude ?? data.shopLat ?? data.location?.latitude),
+    lng: extractCoord(data.lng ?? data.longitude ?? data.shopLng ?? data.location?.longitude),
   };
 }
 
@@ -1369,7 +1422,7 @@ const OFFERS_CACHE_EXPIRY = 60000; // 60s cache
 // Hydrate from localStorage in browser environment
 if (typeof window !== "undefined") {
   try {
-    const saved = localStorage.getItem("ouiya_cached_offers");
+    const saved = localStorage.getItem("ouiya_cached_offers_v2");
     if (saved) {
       const parsed = JSON.parse(saved);
       if (Array.isArray(parsed) && parsed.length > 0) {
@@ -1425,7 +1478,7 @@ export const getOffers = async (filters?: {
             baseOffers = cachedBaseOffers;
             if (typeof window !== "undefined") {
               try {
-                localStorage.setItem("ouiya_cached_offers", JSON.stringify(baseOffers.slice(0, 200)));
+                localStorage.setItem("ouiya_cached_offers_v2", JSON.stringify(baseOffers.slice(0, 200)));
               } catch {}
             }
           }
@@ -1486,7 +1539,7 @@ export const getOffers = async (filters?: {
 
       if (typeof window !== "undefined" && firestoreOffers.length > 0) {
         try {
-          localStorage.setItem("ouiya_cached_offers", JSON.stringify(baseOffers.slice(0, 200)));
+          localStorage.setItem("ouiya_cached_offers_v2", JSON.stringify(baseOffers.slice(0, 200)));
         } catch {}
       }
     } catch {
@@ -1577,7 +1630,9 @@ export const getBusinessesFromFirebase = async (): Promise<Business[]> => {
           about: data.description || data.about || "Verified local partner business on Ouiya.",
           hasVoucher: Boolean(data.hasVoucher || (Array.isArray(data.vouchers) && data.vouchers.length > 0)),
           vouchers: Array.isArray(data.vouchers) ? data.vouchers : [],
-          comments: Array.isArray(data.comments) ? data.comments : []
+          comments: Array.isArray(data.comments) ? data.comments : [],
+          lat: extractCoord(data.lat ?? data.latitude ?? data.shopLat ?? data.location?.latitude),
+          lng: extractCoord(data.lng ?? data.longitude ?? data.shopLng ?? data.location?.longitude),
         };
       });
     }
@@ -1616,7 +1671,9 @@ export const getBusinessesFromFirebase = async (): Promise<Business[]> => {
             gallery: photoUrl ? [photoUrl] : [],
             about: data.businessDescription || data.about || "Quality local business offering top deals.",
             hasVoucher: Boolean(data.hasVoucher),
-            comments: []
+            comments: [],
+            lat: extractCoord(data.lat ?? data.latitude ?? data.shopLat ?? data.location?.latitude),
+            lng: extractCoord(data.lng ?? data.longitude ?? data.shopLng ?? data.location?.longitude),
           };
         }
       });

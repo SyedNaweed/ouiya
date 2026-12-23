@@ -23,7 +23,7 @@ import {
   CheckCircle2, 
   ExternalLink 
 } from "lucide-react";
-import { getOffers, getBusinessesFromFirebase, Business, Offer } from "../lib/db";
+import { getOffers, getBusinessesFromFirebase, Business, Offer, getStoreDistanceLabel } from "../lib/db";
 
 export default function OfferDetailModal() {
   const { 
@@ -32,7 +32,8 @@ export default function OfferDetailModal() {
     openOfferDetails, 
     addToCart, 
     user, 
-    openAuthModal, 
+    openAuthModal,
+    userCoords, 
     setTab 
   } = useApp();
 
@@ -108,6 +109,11 @@ export default function OfferDetailModal() {
     return Number.isNaN(parsed.getTime()) ? "31/12/2026" : parsed.toLocaleDateString("en-GB");
   })();
   const locationText = selectedOffer.location || storeBusiness?.address || "18, Mission Street, White Town, Puducherry – 605001";
+  const distanceLabel = getStoreDistanceLabel(
+    userCoords,
+    selectedOffer.lat ?? storeBusiness?.lat,
+    selectedOffer.lng ?? storeBusiness?.lng
+  );
   const ratingText = selectedOffer.rating ? selectedOffer.rating.toFixed(1) : (storeBusiness?.rating ? storeBusiness.rating.toFixed(1) : "4.8");
   const reviewsCountText = selectedOffer.reviewsCount || (storeBusiness?.reviewsCount ?? "254");
   const aboutText = selectedOffer.aboutOffer || selectedOffer.description || "Intensive steam therapy, relaxing scalp massage, hair nourishing masque, and professional blow-dry styling.";
@@ -344,9 +350,14 @@ export default function OfferDetailModal() {
                         <h2 className="text-xl sm:text-2xl font-black text-zinc-900 dark:text-white tracking-tight leading-snug">
                           {selectedOffer.businessName}
                         </h2>
-                        <p className="text-xs text-zinc-500 dark:text-zinc-400 font-medium mt-1 flex items-center gap-1.5 leading-tight">
+                        <p className="text-xs text-zinc-500 dark:text-zinc-400 font-medium mt-1 flex items-center gap-1.5 leading-tight flex-wrap">
                           <MapPin className="w-3.5 h-3.5 text-[#DC0101] shrink-0" />
                           <span className="truncate">{locationText}</span>
+                          {distanceLabel && (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-red-50 text-[#DC0101] border border-red-200 text-[10px] font-extrabold shrink-0">
+                              {distanceLabel} away
+                            </span>
+                          )}
                         </p>
                       </div>
 

@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { Star, MapPin, CheckCircle2, Store } from "lucide-react";
-import { Business } from "../lib/db";
+import { Business, getStoreDistanceLabel } from "../lib/db";
 import { useApp } from "../lib/AppContext";
 
 interface StoreCardProps {
@@ -13,7 +13,8 @@ interface StoreCardProps {
 const DEFAULT_STORE_IMG = "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=500&auto=format&fit=crop&q=80";
 
 export default function StoreCard({ business, onOpenShop }: StoreCardProps) {
-  const { likedShops, toggleShopLike } = useApp();
+  const { likedShops, toggleShopLike, userCoords } = useApp();
+  const distanceLabel = getStoreDistanceLabel(userCoords, business.lat, business.lng);
   
   const rawImage = (business as any).imageUrls?.[0] || business.logoUrl || business.gallery?.[0] || (business as any).imageUrl || DEFAULT_STORE_IMG;
   const [imgSrc, setImgSrc] = useState(rawImage);
@@ -59,13 +60,19 @@ export default function StoreCard({ business, onOpenShop }: StoreCardProps) {
         </p>
 
         <div className="flex items-center justify-between pt-1 text-[11px] text-slate-300">
-          <span className="flex items-center gap-1">
-            <MapPin className="w-3 h-3 text-[#DC0101]" />
-            <span className="truncate max-w-[140px] font-medium">{business.address || "Pondicherry"}</span>
+          <span className="flex items-center gap-1 min-w-0">
+            <MapPin className="w-3 h-3 text-[#DC0101] shrink-0" />
+            <span className="truncate max-w-[130px] font-medium">{business.address || "Pondicherry"}</span>
           </span>
-          <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-tight">
-            Verified Partner
-          </span>
+          {distanceLabel ? (
+            <span className="text-[10px] font-extrabold text-amber-300 bg-black/50 px-2 py-0.5 rounded-md border border-white/10 shrink-0">
+              {distanceLabel} away
+            </span>
+          ) : (
+            <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-tight shrink-0">
+              Verified Partner
+            </span>
+          )}
         </div>
       </div>
     </div>

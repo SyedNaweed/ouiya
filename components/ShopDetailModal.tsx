@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { useApp } from "../lib/AppContext";
-import { Offer, getOffers } from "../lib/db";
+import { Offer, getOffers, getStoreDistanceLabel } from "../lib/db";
 import { 
   X, Share2, Heart, Star, Phone, ChevronRight, 
   MapPin, Check, MessageSquare, Send, Clock, Utensils, CreditCard, Car, ShoppingBag, Copy, ThumbsUp
@@ -16,7 +16,8 @@ export default function ShopDetailModal() {
     openOfferDetails,
     addToCart,
     likedShops,
-    toggleShopLike 
+    toggleShopLike,
+    userCoords,
   } = useApp();
 
   const [activeTab, setActiveTab] = useState<"offers" | "vouchers" | "about" | "reviews">("offers");
@@ -175,9 +176,14 @@ export default function ShopDetailModal() {
               <h2 className="text-2xl font-black text-zinc-900 dark:text-white leading-tight">
                 {selectedShop.name}
               </h2>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1 flex items-center gap-1">
+              <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1 flex items-center gap-1.5 flex-wrap">
                 <MapPin className="w-3.5 h-3.5 text-red-600 shrink-0" />
                 <span>{selectedShop.address}</span>
+                {getStoreDistanceLabel(userCoords, selectedShop.lat, selectedShop.lng) && (
+                  <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-red-50 text-[#DC0101] border border-red-200 text-[10px] font-extrabold shrink-0">
+                    {getStoreDistanceLabel(userCoords, selectedShop.lat, selectedShop.lng)} away
+                  </span>
+                )}
               </p>
             </div>
 

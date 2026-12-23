@@ -207,6 +207,7 @@ export default function CategoryBrowseView() {
     closeLocationModal,
     location,
     isLocationPrompt,
+    isLocationMandatory,
     setLocation
   } = useApp();
 
@@ -690,6 +691,7 @@ export default function CategoryBrowseView() {
           onClose={closeLocationModal}
           selectedLocation={location}
           isPromptMode={isLocationPrompt}
+          isMandatory={isLocationMandatory}
           onSelectLocation={(loc, coords) => {
             setLocation(loc, coords);
           }}

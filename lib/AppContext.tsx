@@ -12,6 +12,7 @@ import {
   signOut
 } from "@firebase/auth";
 import { auth, googleProvider } from "./firebase";
+import { getNearestPondicherryArea } from "../components/LocationModal";
 
 export interface CartItem {
   offer: Offer;
@@ -35,6 +36,7 @@ interface AppContextProps {
   userCoords: { lat: number; lng: number } | null;
   isLocationModalOpen: boolean;
   isLocationPrompt: boolean;
+  isLocationMandatory: boolean;
   cartConflictOffer: Offer | null;
   
   // Auth state & actions
@@ -100,20 +102,49 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [userCoords, setUserCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [isLocationModalOpen, setIsLocationModalOpen] = useState<boolean>(false);
   const [isLocationPrompt, setIsLocationPrompt] = useState<boolean>(false);
+  const [isLocationMandatory, setIsLocationMandatory] = useState<boolean>(false);
   const [cartConflictOffer, setCartConflictOffer] = useState<Offer | null>(null);
 
-  // Restore saved location & coordinates from localStorage on mount
+  // Restore saved location & coordinates, then compulsorily request live GPS on website entry
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      const savedLoc = localStorage.getItem("ouiya_user_location");
-      if (savedLoc) setLocationState(savedLoc);
-      const savedCoords = localStorage.getItem("ouiya_user_coords");
-      if (savedCoords) {
-        try {
-          setUserCoords(JSON.parse(savedCoords));
-        } catch (_) {}
-      }
+    if (typeof window === "undefined") return;
+    const savedLoc = localStorage.getItem("ouiya_user_location");
+    if (savedLoc) setLocationState(savedLoc);
+    const savedCoords = localStorage.getItem("ouiya_user_coords");
+    if (savedCoords) {
+      try {
+        setUserCoords(JSON.parse(savedCoords));
+      } catch (_) {}
     }
+
+    if (!navigator.geolocation) {
+      setIsLocationMandatory(true);
+      setIsLocationPrompt(true);
+      setIsLocationModalOpen(true);
+      return;
+    }
+
+    // Silently request live GPS first; if permission is pending/denied/unavailable, show mandatory modal
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const { latitude, longitude } = position.coords;
+        const result = getNearestPondicherryArea(latitude, longitude);
+        setLocation(result.name, { lat: latitude, lng: longitude });
+        setIsLocationMandatory(false);
+        setIsLocationPrompt(false);
+        setIsLocationModalOpen(false);
+      },
+      () => {
+        setIsLocationMandatory(true);
+        setIsLocationPrompt(true);
+        setIsLocationModalOpen(true);
+      },
+      {
+        enableHighAccuracy: true,
+        timeout: 8000,
+        maximumAge: 0,
+      }
+    );
   }, []);
 
   const setLocation = (loc: string, coords?: { lat: number; lng: number }) => {
@@ -134,6 +165,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const closeLocationModal = () => {
     setIsLocationModalOpen(false);
     setIsLocationPrompt(false);
+    setIsLocationMandatory(false);
   };
 
   // Discover Pondicherry actions
@@ -490,6 +522,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         userCoords,
         isLocationModalOpen,
         isLocationPrompt,
+        isLocationMandatory,
         cartConflictOffer,
         user,
         authLoading,
