@@ -1,245 +1,174 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
 import { useApp } from "../../lib/AppContext";
 import {
   PONDICHERRY_DESTINATIONS,
   getDestinationsFromFirebase,
-  REGISTERED_PARTNER_SHOPS,
   TouristDestination,
 } from "../../lib/discoverData";
 import {
   Search,
+  ArrowLeft,
   Compass,
   Star,
   MapPin,
   Clock,
   ArrowRight,
-  Navigation,
+  X,
   Map,
-  Calendar,
-  User,
-  Umbrella,
-  Landmark,
-  Footprints,
-  Building2,
-  Trees,
-  Camera,
-  Ship,
-  Sparkles,
 } from "lucide-react";
 import PondicherryMapModal from "../../components/PondicherryMapModal";
 
-const DISCOVER_TOP_CATEGORIES = [
-  { label: "Beaches", filter: "Beaches", icon: Umbrella, bg: "bg-blue-50", iconColor: "text-blue-500", activeBg: "bg-blue-500" },
-  { label: "Heritage", filter: "Heritage", icon: Landmark, bg: "bg-orange-50", iconColor: "text-orange-500", activeBg: "bg-orange-500" },
-  { label: "Adventure", filter: "Adventure", icon: Footprints, bg: "bg-sky-50", iconColor: "text-sky-500", activeBg: "bg-sky-500" },
-  { label: "Museums", filter: "Museums", icon: Building2, bg: "bg-red-50", iconColor: "text-[#DC0101]", activeBg: "bg-[#DC0101]" },
-  { label: "Temples", filter: "Temples", icon: Sparkles, bg: "bg-amber-50", iconColor: "text-amber-600", activeBg: "bg-amber-600" },
-  { label: "Gardens", filter: "Gardens", icon: Trees, bg: "bg-emerald-50", iconColor: "text-emerald-600", activeBg: "bg-emerald-600" },
-  { label: "Photo Spots", filter: "Photo Spots", icon: Camera, bg: "bg-purple-50", iconColor: "text-purple-600", activeBg: "bg-purple-600" },
-  { label: "Boat Rides", filter: "Boat Rides", icon: Ship, bg: "bg-teal-50", iconColor: "text-teal-600", activeBg: "bg-teal-600" },
+const DISCOVER_MAP_CATEGORIES = [
+  { label: "Beaches & Waterfront", emoji: "🏖️", keywords: ["beach", "waterfront", "promenade", "rock", "serenity", "paradise", "auroville beach"] },
+  { label: "Museums", emoji: "🖼️", keywords: ["museum", "gallery", "art", "statue", "memorial"] },
+  { label: "Spiritual & Cultural Places", emoji: "🛕", keywords: ["spiritual", "cultural", "temple", "church", "ashram", "matrimandir", "auroville", "basilica"] },
+  { label: "Heritage & City Attractions", emoji: "🏛️", keywords: ["heritage", "white town", "french", "colonial", "city", "lighthouse", "bharathi", "park"] },
+  { label: "Markets & Handicrafts", emoji: "🛍️", keywords: ["market", "handicraft", "shopping", "bazaar", "mission street", "boutique", "pottery"] },
+  { label: "Boating, Nature & Day Trips", emoji: "🚣", keywords: ["boat", "nature", "mangrove", "pichavaram", "chunnambar", "garden", "lake", "day trip", "oustery"] },
 ];
 
 export default function DiscoverPondicherryView() {
-  const { openDestinationDetails, setTab, toggleDrawer } = useApp();
-  const [destinations, setDestinations] = useState<TouristDestination[]>([]);
+  const router = useRouter();
+  const { openDestinationDetails, setTab } = useApp();
+  const [destinations, setDestinations] = useState<TouristDestination[]>(PONDICHERRY_DESTINATIONS);
   const [selectedCategory, setSelectedCategory] = useState<string>("All");
   const [searchQuery, setSearchQuery] = useState<string>("");
-  const [isMapOpen, setIsMapOpen] = useState(false);
-  const destinationsSectionRef = useRef<HTMLDivElement | null>(null);
+  const [isMapModalOpen, setIsMapModalOpen] = useState(false);
+  const resultsRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    getDestinationsFromFirebase().then(setDestinations);
+    getDestinationsFromFirebase()
+      .then((list) => {
+        if (list && list.length > 0) setDestinations(list);
+      })
+      .catch(() => {});
   }, []);
 
-  const scrollToDestinations = () => {
-    destinationsSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const handleBack = () => {
+    setTab("home");
+    router.push("/");
   };
 
-  // Filter destinations by category & search query (matching loosely so app categories map cleanly)
+  const handleSelectCategory = (label: string) => {
+    const next = selectedCategory === label ? "All" : label;
+    setSelectedCategory(next);
+    if (next !== "All") {
+      setTimeout(() => {
+        resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 60);
+    }
+  };
+
+  // Filter destinations based on selected 3x2 category & search text
+  const activeCatObj = DISCOVER_MAP_CATEGORIES.find((c) => c.label === selectedCategory);
   const filteredDestinations = destinations.filter((dest) => {
-    const catNorm = selectedCategory.toLowerCase();
-    const destCat = (dest.category || "").toLowerCase();
-    const destText = `${dest.name} ${dest.tagline} ${dest.history}`.toLowerCase();
+    const haystack = `${dest.name} ${dest.category} ${dest.tagline} ${dest.history}`.toLowerCase();
     const matchesCategory =
-      selectedCategory === "All" ||
-      destCat === catNorm ||
-      destCat.includes(catNorm.replace(/s$/, "")) ||
-      destText.includes(catNorm.replace(/s$/, ""));
+      !activeCatObj ||
+      activeCatObj.keywords.some((kw) => haystack.includes(kw));
     const q = searchQuery.toLowerCase().trim();
-    const matchesSearch =
-      !q ||
-      dest.name.toLowerCase().includes(q) ||
-      dest.tagline.toLowerCase().includes(q) ||
-      dest.history.toLowerCase().includes(q);
+    const matchesSearch = !q || haystack.includes(q);
     return matchesCategory && matchesSearch;
   });
 
-  return (
-    <div className="w-full pb-28 animate-fade-in select-none bg-white">
-      {/* 1. Hero Image Banner with Bottom Rounded White Curve (Matches Mobile App DiscoverHomeScreen) */}
-      <div className="relative w-full h-52 sm:h-64 md:h-72 lg:h-80 overflow-hidden bg-zinc-200">
-        <img
-          src="/assets/images/discover_pondicherry_bg.png"
-          alt="Discover Pondicherry"
-          onError={(e) => {
-            (e.currentTarget as HTMLImageElement).src =
-              "https://images.unsplash.com/photo-1582510003544-4d00b7f74220?auto=format&fit=crop&w=1920&q=80";
-          }}
-          className="w-full h-full object-cover"
-        />
-        <div className="absolute inset-0 bg-gradient-to-b from-black/35 via-transparent to-black/15 pointer-events-none" />
-        {/* Bottom white curve rising cleanly into the body */}
-        <div className="absolute -bottom-px left-0 right-0 h-8 bg-white rounded-t-[32px]" />
-      </div>
+  const showActiveSheet = selectedCategory !== "All" || searchQuery.trim().length > 0;
 
-      {/* 2. Main Sheet Content (Exact Mobile App Flow, Responsive for Desktop) */}
-      <div className="max-w-5xl mx-auto px-5 sm:px-8 space-y-7 pt-1">
-        {/* Greeting + Search + Primary Red CTA */}
-        <div className="space-y-5">
+  return (
+    <div className="w-full min-h-screen bg-zinc-100 pb-24 md:pb-12 select-none">
+      {/* 1. Red Discover Pondicherry Top Header (Matches Mobile App Discover Screen) */}
+      <div className="bg-[#DC0101] text-white rounded-b-[24px] shadow-md px-4 pt-3.5 pb-4 sticky top-0 z-30">
+        <div className="max-w-5xl mx-auto space-y-3">
           <div className="flex items-center justify-between gap-3">
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-black text-zinc-900 tracking-tight">
-                Hello, Traveller! 👋
+            <div className="flex items-center gap-2.5 min-w-0">
+              <button
+                onClick={handleBack}
+                className="w-9 h-9 rounded-full hover:bg-white/15 flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                aria-label="Back to Home"
+              >
+                <ArrowLeft className="w-5 h-5" />
+              </button>
+              <h1 className="text-lg sm:text-xl font-black tracking-tight truncate">
+                Discover Pondicherry
               </h1>
-              <p className="text-xs sm:text-sm text-zinc-500 font-medium mt-1">
-                Explore Pondicherry&apos;s beaches, heritage streets, temples &amp; local experiences
-              </p>
             </div>
+
             <button
-              onClick={() => setIsMapOpen(true)}
-              className="hidden sm:inline-flex items-center gap-2 bg-zinc-100 hover:bg-red-50 hover:text-[#DC0101] text-zinc-800 border border-zinc-200 px-4 py-2.5 rounded-2xl text-xs font-extrabold transition-colors cursor-pointer shrink-0"
+              onClick={() => setIsMapModalOpen(true)}
+              className="inline-flex items-center gap-1.5 bg-white/15 hover:bg-white/25 border border-white/25 text-white px-3 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer shrink-0"
             >
-              <Map className="w-4 h-4 text-[#DC0101]" />
-              <span>Open Live Map</span>
+              <Map className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Live Pins</span>
             </button>
           </div>
 
-          {/* Search Bar matching app */}
-          <div className="relative flex items-center bg-zinc-100 border border-zinc-200/80 rounded-2xl px-4 py-3 focus-within:bg-white focus-within:border-[#DC0101] focus-within:ring-2 focus-within:ring-[#DC0101]/15 transition-all">
-            <Search className="w-5 h-5 text-zinc-500 shrink-0 mr-3" />
+          {/* White Search Pill: "Where do you want to go?" */}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+            }}
+            className="flex items-center bg-white rounded-2xl px-3.5 h-12 shadow-sm gap-2.5 focus-within:ring-2 focus-within:ring-amber-300"
+          >
+            <Search className="w-5 h-5 text-zinc-500 shrink-0" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search places, activities.."
-              className="w-full min-w-0 bg-transparent text-sm sm:text-base text-zinc-900 placeholder:text-zinc-500 font-medium focus:outline-none"
+              placeholder="Where do you want to go?"
+              className="flex-1 min-w-0 bg-transparent text-sm sm:text-[15px] text-zinc-900 placeholder:text-zinc-400 font-medium focus:outline-none"
             />
             {searchQuery && (
               <button
+                type="button"
                 onClick={() => setSearchQuery("")}
-                className="text-xs font-bold text-[#DC0101] hover:underline ml-2 shrink-0 cursor-pointer"
+                className="p-1 text-zinc-400 hover:text-zinc-700 cursor-pointer shrink-0"
+                aria-label="Clear search"
               >
-                Clear
+                <X className="w-4 h-4" />
               </button>
             )}
-          </div>
-
-          {/* Primary Red CTA Button matching app */}
-          <button
-            onClick={scrollToDestinations}
-            className="w-full h-14 bg-[#DC0101] hover:bg-[#B91C1C] active:scale-[0.99] text-white font-extrabold text-sm sm:text-base rounded-2xl shadow-md shadow-red-600/20 transition-all cursor-pointer flex items-center justify-center gap-2"
-          >
-            <span>Discover Pondicherry</span>
-          </button>
+          </form>
         </div>
+      </div>
 
-        {/* 4 Quick Actions Row (Exact match to mobile app) */}
-        <div className="grid grid-cols-4 gap-3 sm:gap-6 py-1">
-          <button
-            onClick={() => setTab("categories")}
-            className="flex flex-col items-center gap-2 group cursor-pointer"
-          >
-            <div className="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl bg-red-50 border border-red-100 flex items-center justify-center text-[#DC0101] group-hover:scale-105 transition-transform shadow-2xs">
-              <Star className="w-6 h-6" />
-            </div>
-            <span className="text-xs font-bold text-zinc-800 group-hover:text-[#DC0101] transition-colors">
-              Offers
-            </span>
-          </button>
+      {/* 2. Live Pondicherry Map Hero with Floating 3×2 Category Grid Overlay */}
+      <div className="relative w-full h-[calc(100vh-205px)] min-h-[500px] sm:h-[580px] lg:h-[620px] -mt-3 overflow-hidden bg-[#d8e7ef]">
+        {/* Real OpenStreetMap Embed centered on Puducherry / White Town */}
+        <iframe
+          title="Pondicherry Live Map"
+          src="https://www.openstreetmap.org/export/embed.html?bbox=79.775%2C11.905%2C79.865%2C11.985&layer=mapnik&marker=11.9341%2C79.8359"
+          className="w-full h-full border-0"
+          loading="lazy"
+          referrerPolicy="no-referrer-when-downgrade"
+        />
 
-          <button
-            onClick={() => setIsMapOpen(true)}
-            className="flex flex-col items-center gap-2 group cursor-pointer"
-          >
-            <div className="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl bg-zinc-50 border border-zinc-200/80 flex items-center justify-center text-zinc-800 group-hover:scale-105 group-hover:border-red-200 transition-all shadow-2xs">
-              <MapPin className="w-6 h-6" />
-            </div>
-            <span className="text-xs font-bold text-zinc-800 group-hover:text-[#DC0101] transition-colors">
-              Nearby
-            </span>
-          </button>
+        {/* Subtle bottom gradient so floating cards pop cleanly over the map */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-60 bg-gradient-to-t from-black/15 via-transparent to-transparent" />
 
-          <button
-            onClick={toggleDrawer}
-            className="flex flex-col items-center gap-2 group cursor-pointer"
-          >
-            <div className="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl bg-zinc-50 border border-zinc-200/80 flex items-center justify-center text-zinc-800 group-hover:scale-105 group-hover:border-red-200 transition-all shadow-2xs">
-              <Calendar className="w-6 h-6" />
-            </div>
-            <span className="text-xs font-bold text-zinc-800 group-hover:text-[#DC0101] transition-colors">
-              Bookings
-            </span>
-          </button>
-
-          <button
-            onClick={toggleDrawer}
-            className="flex flex-col items-center gap-2 group cursor-pointer"
-          >
-            <div className="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl bg-zinc-50 border border-zinc-200/80 flex items-center justify-center text-zinc-800 group-hover:scale-105 group-hover:border-red-200 transition-all shadow-2xs">
-              <User className="w-6 h-6" />
-            </div>
-            <span className="text-xs font-bold text-zinc-800 group-hover:text-[#DC0101] transition-colors">
-              Profile
-            </span>
-          </button>
-        </div>
-
-        {/* Top Categories 4×2 Grid (Exact 8 categories from mobile app) */}
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg sm:text-xl font-black text-zinc-900 tracking-tight">
-              Top Categories
-            </h2>
-            <button
-              onClick={() => {
-                setSelectedCategory("All");
-                scrollToDestinations();
-              }}
-              className="text-sm font-extrabold text-[#DC0101] hover:underline cursor-pointer"
-            >
-              See All
-            </button>
-          </div>
-
-          <div className="grid grid-cols-4 gap-x-2.5 gap-y-5 sm:gap-5">
-            {DISCOVER_TOP_CATEGORIES.map((cat) => {
-              const Icon = cat.icon;
-              const isSelected = selectedCategory === cat.filter;
+        {/* Floating 3×2 Category Card Grid (Exact Match to Mobile App Screenshot) */}
+        <div className="absolute inset-x-0 bottom-4 sm:bottom-6 z-20 px-3 sm:px-6">
+          <div className="max-w-xl mx-auto grid grid-cols-3 gap-2.5 sm:gap-3">
+            {DISCOVER_MAP_CATEGORIES.map((cat) => {
+              const isSelected = selectedCategory === cat.label;
               return (
                 <button
                   key={cat.label}
-                  onClick={() => {
-                    setSelectedCategory(isSelected ? "All" : cat.filter);
-                    scrollToDestinations();
-                  }}
-                  className="flex flex-col items-center gap-2 group cursor-pointer"
+                  onClick={() => handleSelectCategory(cat.label)}
+                  className={`rounded-2xl p-3 sm:p-3.5 flex flex-col items-center justify-center text-center gap-1.5 shadow-lg transition-all cursor-pointer active:scale-95 border ${
+                    isSelected
+                      ? "bg-[#DC0101] text-white border-[#DC0101] ring-2 ring-white scale-[1.03]"
+                      : "bg-white/95 hover:bg-white text-zinc-800 border-zinc-200/80 backdrop-blur-sm"
+                  }`}
                 >
-                  <div
-                    className={`w-14 h-14 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center transition-all group-hover:scale-105 shadow-2xs ${
-                      isSelected
-                        ? `${cat.activeBg} text-white ring-2 ring-offset-2 ring-zinc-300 shadow-md`
-                        : `${cat.bg} ${cat.iconColor}`
-                    }`}
-                  >
-                    <Icon className="w-6 h-6 sm:w-7 sm:h-7" />
-                  </div>
+                  <span className="text-2xl sm:text-3xl leading-none" aria-hidden="true">
+                    {cat.emoji}
+                  </span>
                   <span
-                    className={`text-[11px] sm:text-xs text-center leading-tight transition-colors ${
-                      isSelected
-                        ? "font-black text-[#DC0101]"
-                        : "font-bold text-zinc-700 group-hover:text-zinc-900"
+                    className={`text-[11px] sm:text-xs font-extrabold leading-tight line-clamp-2 ${
+                      isSelected ? "text-white" : "text-zinc-700"
                     }`}
                   >
                     {cat.label}
@@ -249,55 +178,30 @@ export default function DiscoverPondicherryView() {
             })}
           </div>
         </div>
-
-        {/* Clean Light Interactive Map Explorer Card */}
-        <div
-          onClick={() => setIsMapOpen(true)}
-          className="bg-red-50/60 border border-red-200/80 hover:border-[#DC0101] rounded-3xl p-5 shadow-xs transition-all cursor-pointer flex flex-col sm:flex-row items-center justify-between gap-4 group"
-        >
-          <div className="flex items-center gap-4 text-center sm:text-left">
-            <div className="w-12 h-12 rounded-2xl bg-[#DC0101] flex items-center justify-center text-white shadow-md shadow-red-600/20 group-hover:scale-105 transition-transform shrink-0">
-              <Map className="w-6 h-6" />
-            </div>
-            <div>
-              <div className="flex items-center justify-center sm:justify-start gap-1.5 text-[10px] font-black text-[#DC0101] uppercase tracking-widest">
-                <Navigation className="w-3 h-3" />
-                <span>Interactive Map</span>
-              </div>
-              <h3 className="text-base sm:text-lg font-black text-zinc-900 mt-0.5">
-                Explore Pondicherry Live Map
-              </h3>
-              <p className="text-xs text-zinc-600 font-medium mt-0.5">
-                View {PONDICHERRY_DESTINATIONS.length} tourist spots &amp; {REGISTERED_PARTNER_SHOPS.length} partner shops on the map.
-              </p>
-            </div>
-          </div>
-
-          <button className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-[#DC0101] hover:bg-[#B91C1C] text-white px-5 py-2.5 rounded-2xl text-xs font-extrabold transition-all shadow-sm cursor-pointer shrink-0">
-            <span>Open Map</span>
-            <ArrowRight className="w-4 h-4" />
-          </button>
-        </div>
       </div>
 
-      {/* 3. Destination Cards Section */}
+      {/* 3. Matching Destinations Section (Scroll target for category tap / search) */}
       <div
-        ref={destinationsSectionRef}
-        className="max-w-[1400px] mx-auto px-5 sm:px-8 pt-10 scroll-mt-24"
+        ref={resultsRef}
+        className="max-w-[1400px] mx-auto px-4 sm:px-8 pt-8 space-y-5 scroll-mt-32"
       >
-        <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center justify-between gap-3">
           <div>
             <h2 className="text-xl sm:text-2xl font-black text-zinc-900 tracking-tight">
-              {selectedCategory === "All" ? "Popular Destinations" : selectedCategory}
+              {selectedCategory === "All" ? "Explore All Spots" : selectedCategory}
             </h2>
             <p className="text-xs text-zinc-500 font-medium mt-0.5">
-              Showing {filteredDestinations.length} curated spots in Puducherry
+              {filteredDestinations.length}{" "}
+              {filteredDestinations.length === 1 ? "destination" : "destinations"} in Pondicherry
             </p>
           </div>
-          {selectedCategory !== "All" && (
+          {showActiveSheet && (
             <button
-              onClick={() => setSelectedCategory("All")}
-              className="text-xs font-extrabold text-[#DC0101] hover:underline cursor-pointer"
+              onClick={() => {
+                setSelectedCategory("All");
+                setSearchQuery("");
+              }}
+              className="text-xs font-extrabold text-[#DC0101] hover:underline cursor-pointer shrink-0"
             >
               Show All
             </button>
@@ -305,10 +209,10 @@ export default function DiscoverPondicherryView() {
         </div>
 
         {filteredDestinations.length === 0 ? (
-          <div className="text-center py-14 bg-zinc-50 rounded-3xl border border-zinc-200">
+          <div className="text-center py-14 bg-white rounded-3xl border border-zinc-200">
             <Compass className="w-10 h-10 text-zinc-400 mx-auto mb-3" />
-            <h3 className="text-base font-bold text-zinc-800">No destinations found</h3>
-            <p className="text-xs text-zinc-500 mt-1">Try adjusting your search query or category filter.</p>
+            <h3 className="text-base font-bold text-zinc-800">No places matched</h3>
+            <p className="text-xs text-zinc-500 mt-1">Try another category or clear your search.</p>
             <button
               onClick={() => {
                 setSelectedCategory("All");
@@ -320,14 +224,13 @@ export default function DiscoverPondicherryView() {
             </button>
           </div>
         ) : (
-          <div className="flex overflow-x-auto no-scrollbar snap-x snap-mandatory gap-4 pb-2 -mx-5 px-5 sm:mx-0 sm:px-0 sm:pb-0 sm:overflow-visible sm:grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 sm:gap-5">
+          <div className="flex overflow-x-auto no-scrollbar snap-x snap-mandatory gap-3.5 pb-2 -mx-4 px-4 sm:mx-0 sm:px-0 sm:pb-0 sm:overflow-visible sm:grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 sm:gap-5">
             {filteredDestinations.map((dest) => (
               <div
                 key={dest.id}
                 onClick={() => openDestinationDetails(dest)}
-                className="w-[74vw] max-w-[300px] sm:w-auto sm:max-w-none shrink-0 snap-start group bg-white border border-zinc-200/90 rounded-3xl overflow-hidden hover:border-[#DC0101]/50 transition-all duration-300 shadow-xs hover:shadow-lg flex flex-col justify-between cursor-pointer"
+                className="w-[74vw] max-w-[290px] sm:w-auto sm:max-w-none shrink-0 snap-start group bg-white border border-zinc-200/90 rounded-3xl overflow-hidden hover:border-[#DC0101]/50 transition-all duration-300 shadow-xs hover:shadow-lg flex flex-col justify-between cursor-pointer"
               >
-                {/* Image Container */}
                 <div className="relative aspect-4/3 w-full overflow-hidden bg-zinc-100">
                   <img
                     src={dest.coverImage}
@@ -358,12 +261,10 @@ export default function DiscoverPondicherryView() {
                   </div>
                 </div>
 
-                {/* Card Content Body */}
                 <div className="p-4 flex-grow flex flex-col justify-between space-y-3">
                   <p className="text-xs text-zinc-600 line-clamp-2 leading-relaxed font-medium">
                     {dest.tagline}
                   </p>
-
                   <div className="flex items-center justify-between text-[11px] font-bold text-zinc-600 bg-zinc-50 px-3 py-2 rounded-xl border border-zinc-100">
                     <div className="flex items-center gap-1.5 truncate">
                       <Clock className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
@@ -381,10 +282,10 @@ export default function DiscoverPondicherryView() {
         )}
       </div>
 
-      {/* 4. Pondicherry Interactive Map Modal */}
+      {/* 4. Full Interactive Pin-by-Pin Map Modal */}
       <PondicherryMapModal
-        isOpen={isMapOpen}
-        onClose={() => setIsMapOpen(false)}
+        isOpen={isMapModalOpen}
+        onClose={() => setIsMapModalOpen(false)}
       />
     </div>
   );
