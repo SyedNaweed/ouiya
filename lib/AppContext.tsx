@@ -124,27 +124,49 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    // Silently request live GPS first; if permission is pending/denied/unavailable, show mandatory modal
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        const { latitude, longitude } = position.coords;
-        const result = getNearestPondicherryArea(latitude, longitude);
-        setLocation(result.name, { lat: latitude, lng: longitude });
-        setIsLocationMandatory(false);
-        setIsLocationPrompt(false);
-        setIsLocationModalOpen(false);
-      },
-      () => {
-        setIsLocationMandatory(true);
-        setIsLocationPrompt(true);
-        setIsLocationModalOpen(true);
-      },
-      {
-        enableHighAccuracy: true,
-        timeout: 8000,
-        maximumAge: 0,
-      }
-    );
+    const requestLiveGps = () => {
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          const { latitude, longitude } = position.coords;
+          const result = getNearestPondicherryArea(latitude, longitude);
+          setLocation(result.name, { lat: latitude, lng: longitude });
+          setIsLocationMandatory(false);
+          setIsLocationPrompt(false);
+          setIsLocationModalOpen(false);
+        },
+        () => {
+          setIsLocationMandatory(true);
+          setIsLocationPrompt(true);
+          setIsLocationModalOpen(true);
+        },
+        {
+          enableHighAccuracy: true,
+          timeout: 8000,
+          maximumAge: 0,
+        }
+      );
+    };
+
+    if (navigator.permissions && navigator.permissions.query) {
+      navigator.permissions
+        .query({ name: "geolocation" as PermissionName })
+        .then((status) => {
+          if (status.state === "granted") {
+            requestLiveGps();
+          } else {
+            // 'prompt' or 'denied': show mandatory modal so Allow triggers a user-gesture request
+            // (or displays instructions to unblock in browser settings if already denied)
+            setIsLocationMandatory(true);
+            setIsLocationPrompt(true);
+            setIsLocationModalOpen(true);
+          }
+        })
+        .catch(() => {
+          requestLiveGps();
+        });
+    } else {
+      requestLiveGps();
+    }
   }, []);
 
   const setLocation = (loc: string, coords?: { lat: number; lng: number }) => {

@@ -97,18 +97,57 @@ export default function LocationModal({
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [isSuccess, setIsSuccess] = useState(false);
   const [gpsFailed, setGpsFailed] = useState(false);
+  const [permissionDenied, setPermissionDenied] = useState(false);
   const [showManualList, setShowManualList] = useState(!isPromptMode && !isMandatory);
 
-  // Sync mode whenever modal is opened
+  // Sync mode whenever modal is opened and watch permission state changes
   useEffect(() => {
-    if (isOpen) {
-      setShowManualList(!isPromptMode && !isMandatory);
-      setStatusMessage(null);
-      setIsSuccess(false);
-      setIsLocating(false);
-      setGpsFailed(false);
-      setSearchQuery("");
+    if (!isOpen) return;
+
+    setShowManualList(!isPromptMode && !isMandatory);
+    setStatusMessage(null);
+    setIsSuccess(false);
+    setIsLocating(false);
+    setGpsFailed(false);
+    setPermissionDenied(false);
+    setSearchQuery("");
+
+    let permStatus: PermissionStatus | null = null;
+    const handlePermChange = () => {
+      if (!permStatus) return;
+      if (permStatus.state === "granted") {
+        setPermissionDenied(false);
+        handleDetectGPS();
+      } else if (permStatus.state === "denied") {
+        setPermissionDenied(true);
+        setGpsFailed(true);
+      } else {
+        setPermissionDenied(false);
+      }
+    };
+
+    if (typeof window !== "undefined" && navigator.permissions?.query) {
+      navigator.permissions
+        .query({ name: "geolocation" as PermissionName })
+        .then((status) => {
+          permStatus = status;
+          if (status.state === "denied") {
+            setPermissionDenied(true);
+            setGpsFailed(true);
+            setStatusMessage(
+              "Location is blocked in your browser. Click the site settings icon in the address bar, set Location to Allow, then tap Check Again."
+            );
+          }
+          status.addEventListener("change", handlePermChange);
+        })
+        .catch(() => {});
     }
+
+    return () => {
+      if (permStatus) {
+        permStatus.removeEventListener("change", handlePermChange);
+      }
+    };
   }, [isOpen, isPromptMode, isMandatory]);
 
   if (!isOpen) return null;
@@ -153,7 +192,10 @@ export default function LocationModal({
         setGpsFailed(true);
 
         if (error.code === error.PERMISSION_DENIED) {
-          setStatusMessage("Location permission denied. Enable location in browser settings or choose your area below.");
+          setPermissionDenied(true);
+          setStatusMessage(
+            "Location is blocked in your browser. Browsers do not allow websites to re-open the popup once blocked — click the icon on the left side of the address bar, allow Location, and this will continue automatically."
+          );
         } else if (error.code === error.TIMEOUT) {
           setStatusMessage("Location request timed out. Try again or choose an area from the list.");
         } else {
@@ -166,7 +208,7 @@ export default function LocationModal({
       {
         enableHighAccuracy: true,
         timeout: 10000,
-        maximumAge: 60000,
+        maximumAge: 0,
       }
     );
   };
@@ -223,13 +265,22 @@ export default function LocationModal({
 
             {/* Status / Feedback Banner */}
             {statusMessage && (
-              <div className={`mt-4 w-full p-3 rounded-2xl text-xs font-bold flex items-center justify-center gap-2 ${
+              <div className={`mt-4 w-full p-3.5 rounded-2xl text-xs font-bold flex flex-col gap-2 text-left ${
                 isSuccess 
-                  ? "bg-emerald-500/10 border border-emerald-500/25 text-emerald-600 dark:text-emerald-400"
-                  : "bg-red-500/10 border border-red-500/25 text-[#DC0101] dark:text-red-400"
+                  ? "bg-emerald-500/10 border border-emerald-500/25 text-emerald-600 items-center text-center"
+                  : "bg-red-500/10 border border-red-500/25 text-[#DC0101]"
               }`}>
-                {isSuccess ? <Check className="w-4 h-4" /> : <AlertCircle className="w-4 h-4 shrink-0" />}
-                <span>{statusMessage}</span>
+                <div className="flex items-start gap-2">
+                  {isSuccess ? <Check className="w-4 h-4 shrink-0 mt-0.5" /> : <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />}
+                  <span className="leading-relaxed">{statusMessage}</span>
+                </div>
+                {permissionDenied && !isSuccess && (
+                  <ol className="text-[11px] font-semibold text-zinc-700 bg-white/80 rounded-xl p-2.5 pl-6 list-decimal space-y-1 border border-red-100">
+                    <li>Click the <strong>tune / lock icon</strong> next to the website URL.</li>
+                    <li>Find <strong>Location</strong> and switch it to <strong>Allow</strong> (or click Reset permission).</li>
+                    <li>Come back here and click <strong>Try Again</strong> below.</li>
+                  </ol>
+                )}
               </div>
             )}
 
@@ -254,7 +305,7 @@ export default function LocationModal({
                 ) : (
                   <>
                     <Navigation className="w-5 h-5" />
-                    <span>Allow Location Access</span>
+                    <span>{permissionDenied ? "Try Again / Check Permission" : "Allow Location Access"}</span>
                   </>
                 )}
               </button>
